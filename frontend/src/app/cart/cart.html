@@ -1,0 +1,63 @@
+<main class="cart-page">
+  <section class="cart-card">
+    <h1>Korpa</h1>
+
+    @if (error) {
+      <p class="error">{{ error }}</p>
+    } @else if (cart.stavke.length === 0) {
+      <p>Korpa je prazna.</p>
+    } @else {
+      @for (group of getPrinterGroups(); track group.printerId) {
+        <section class="printer-cart-group">
+          <h2>{{ group.printerName }}</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Proizvod</th>
+                <th>Boja</th>
+                <th>Usluga štampe</th>
+                <th>Dizajn</th>
+                <th>Količina</th>
+                <th>Ukupno</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of group.items; track item._id) {
+            <tr>
+              <td>{{ item.nazivProizvoda }}</td>
+              <td>{{ item.boja }}</td>
+              <td>{{ item.uslugaStampe.tipStampe }}</td>
+              <td>
+                @if (item.slikaZaStampu) {
+                  <a [href]="'http://localhost:4000' + item.slikaZaStampu" target="_blank">Pregledaj</a>
+                } @else {
+                  -
+                }
+              </td>
+              <td>
+                <input
+                  type="number"
+                  min="1"
+                  name="quantity-{{ item._id }}"
+                  [(ngModel)]="item.kolicina"
+                  (change)="updateQuantity(item)"
+                />
+              </td>
+              <td>{{ getItemTotal(item) }} RSD</td>
+              <td><button type="button" (click)="removeItem(item)">Ukloni</button></td>
+            </tr>
+              }
+            </tbody>
+          </table>
+          <p class="printer-total">Međuzbir: {{ getGroupTotal(group.items) }} RSD</p>
+        </section>
+      }
+
+      <h2>Ukupno: {{ getCartTotal() }} RSD</h2>
+      <button type="button" class="create-invoice" [disabled]="creatingInvoice" (click)="createInvoice()">
+        {{ isLegalClient ? 'Kreiraj javne nabavke' : 'Kreiraj fakturu' }}
+      </button>
+    }
+  </section>
+</main>

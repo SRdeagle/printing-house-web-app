@@ -1,0 +1,42 @@
+.profile-page {
+  min-height: 100vh;
+  padding: 32px;
+  background-color: #f4f4f4;
+}
+
+.profile-card {
+  max-width: 600px;
+  margin: auto;
+  padding: 32px;
+  background-color: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px #00000020;
+}
+
+form {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+input,
+button {
+  padding: 9px;
+}
+
+.message {
+  color: #216e39;
+}
+
+.message.error-message {
+  color: #b42318;
+}
+
+.profile-image {
+  display: block;
+  width: 150px;
+  height: 150px;
+  margin: 8px 0;
+  border-radius: 50%;
+  object-fit: cover;
+}

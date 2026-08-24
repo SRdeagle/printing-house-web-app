@@ -1,0 +1,35 @@
+<header class="site-header">
+  <nav class="site-navigation" aria-label="Glavni meni">
+    <a class="brand" routerLink="/">Printing House</a>
+
+    <div class="navigation-links">
+      @if (!isLoggedIn) {
+        <a routerLink="/">Početna</a>
+        <a routerLink="/login">Prijava</a>
+        <a routerLink="/registracija">Registracija</a>
+      } @else if (userRole === 'stampar') {
+        <a routerLink="/printer">Panel štamparije</a>
+        <a routerLink="/profile">Moj profil</a>
+        <button type="button" (click)="logout()">Odjava</button>
+      } @else if (userRole === 'admin') {
+        <a routerLink="/admin">Administracija</a>
+        <button type="button" (click)="logout()">Odjava</button>
+      } @else {
+        <a routerLink="/home">Katalog</a>
+        <a routerLink="/cart">Korpa</a>
+        <a routerLink="/invoices">Moje fakture</a>
+        @if (userRole === 'klijent_pravno') {
+          <a routerLink="/tenders">Javne nabavke</a>
+        }
+        <a routerLink="/profile">Moj profil</a>
+        <button type="button" (click)="logout()">Odjava</button>
+      }
+    </div>
+  </nav>
+</header>
+
+<router-outlet></router-outlet>
+
+<footer class="site-footer">
+  <p>Printing House · Programiranje internet aplikacija</p>
+</footer>

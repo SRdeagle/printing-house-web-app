@@ -1,0 +1,100 @@
+<main class="invoices-page">
+  <section class="invoices-card">
+    <h1>Moje fakture</h1>
+
+    @if (error) {
+      <p class="error">{{ error }}</p>
+    } @else if (invoices.length === 0) {
+      <p>Još nemate kreiranih faktura.</p>
+    } @else {
+      <table>
+        <thead>
+          <tr>
+            <th>Broj fakture</th>
+            <th><button type="button" class="sort-button" (click)="setSort('date')">Datum{{ getSortIndicator('date') }}</button></th>
+            <th><button type="button" class="sort-button" (click)="setSort('printer')">Štamparija{{ getSortIndicator('printer') }}</button></th>
+            <th>Status</th>
+            <th><button type="button" class="sort-button" (click)="setSort('amount')">Iznos{{ getSortIndicator('amount') }}</button></th>
+            <th><button type="button" class="sort-button" (click)="setSort('product')">Stavke{{ getSortIndicator('product') }}</button></th>
+            <th><button type="button" class="sort-button" (click)="setSort('quantity')">Količina{{ getSortIndicator('quantity') }}</button></th>
+            <th>Akcija</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (invoice of getSortedInvoices(); track invoice._id) {
+            <tr>
+              <td>{{ invoice.brojFakture }}</td>
+              <td>{{ invoice.createdAt | date: 'dd.MM.yyyy. HH:mm' }}</td>
+              <td>
+                {{ invoice.stamparija.institucija.naziv || 'Nije dostupno' }}
+                @if (invoice.stamparija.institucija.grad) {
+                  <small class="printer-city">{{ invoice.stamparija.institucija.grad }}</small>
+                }
+              </td>
+              <td>
+                <span class="status-badge" [class]="'status-badge status-' + invoice.status">{{ getStatusLabel(invoice.status) }}</span>
+              </td>
+              <td>{{ invoice.ukupanIznos }} RSD</td>
+              <td>
+                @for (item of invoice.stavke; track item._id) {
+                  <div class="invoice-item">
+                    <strong>{{ item.nazivProizvoda }}</strong>
+                    @if (item.tekstZaStampu) {
+                      <p><span>Tekst za štampu:</span> {{ item.tekstZaStampu }}</p>
+                    }
+                    @if (item.slikaZaStampu) {
+                      <a [href]="'http://localhost:4000' + item.slikaZaStampu" target="_blank">Pregledaj priloženi dizajn</a>
+                    }
+                  </div>
+                }
+              </td>
+              <td>{{ getTotalQuantity(invoice) }}</td>
+              <td class="actions-cell">
+                <div class="invoice-actions">
+                  <button type="button" class="pdf-button" (click)="downloadInvoicePdf(invoice)">Preuzmi PDF</button>
+                @if (invoice.status === 'naruceno') {
+                  <div class="action-row">
+                    <button type="button" (click)="payInvoice(invoice)">Plati</button>
+                    <button type="button" class="cancel-button" (click)="cancelInvoice(invoice)">Otkaži</button>
+                  </div>
+                } @else if (invoice.status === 'isporuceno') {
+                  <button type="button" (click)="confirmReceipt(invoice)">Potvrdi prijem</button>
+                } @else if (invoice.status === 'primljeno') {
+                  <div class="rating-actions">
+                    @for (item of invoice.stavke; track item._id) {
+                      <div class="rating-action-item">
+                        <span>{{ item.nazivProizvoda }}</span>
+                        @if (isItemRated(item._id)) {
+                          <span class="rated-label">Ocenjeno</span>
+                        } @else {
+                          <button type="button" (click)="selectItemForRating(invoice, item._id, item.proizvod)">Oceni</button>
+                        }
+                      </div>
+                    }
+                  </div>
+                } @else {
+                  <span class="no-action">Nema dostupnih akcija</span>
+                }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      @if (selectedInvoice) {
+        <h2>Oceni proizvod</h2>
+        <form (ngSubmit)="createRating()">
+          <label for="vote">Ocena</label>
+          <select id="vote" name="vote" [(ngModel)]="vote">
+            <option value="like">Like</option>
+            <option value="dislike">Dislike</option>
+          </select>
+          <label for="comment">Komentar</label>
+          <textarea id="comment" name="comment" [(ngModel)]="comment"></textarea>
+          <button type="submit">Sačuvaj ocenu</button>
+        </form>
+      }
+    }
+  </section>
+</main>

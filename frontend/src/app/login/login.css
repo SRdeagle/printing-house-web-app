@@ -1,0 +1,47 @@
+.login-stranica {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 24px;
+}
+
+.login-kartica {
+  width: min(100%, 380px);
+  padding: 28px;
+  border: 1px solid #d7d7d7;
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+h1,
+h2 {
+  margin-top: 0;
+}
+
+form {
+  display: grid;
+  gap: 8px;
+}
+
+input,
+button {
+  padding: 10px;
+  font: inherit;
+}
+
+button {
+  margin-top: 12px;
+  cursor: pointer;
+}
+
+.message {
+  margin-bottom: 0;
+}
+
+.error-message {
+  color: #b00020;
+}
+
+.success-message {
+  color: #136f2d;
+}

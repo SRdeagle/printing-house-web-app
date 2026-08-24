@@ -1,0 +1,48 @@
+{
+  "stampaorijaId": "demo_printer_001",
+  "nazivStamparije": "Demo štamparija",
+  "proizvodi": [
+    {
+      "sifra": "IMPORT-A5-001",
+      "naziv": "Uvozni flajer A5 mat",
+      "opis": "Test proizvod za proveru uvoza lagera iz JSON fajla.",
+      "kategorija": "Flajeri",
+      "potkategorija": "A5",
+      "jedinicnaCena": 18,
+      "kolicinaNaLageru": 250,
+      "dostupneBoje": ["Bela", "U boji"],
+      "slikaUrl": "",
+      "dodatneSlike": [],
+      "uslugeStampe": [
+        {
+          "idUsluge": "IMPORT-USL-001",
+          "tipStampe": "Digitalna štampa",
+          "dodatnaCenaPoKomadu": 3,
+          "maxSirinaMm": 210,
+          "maxVisinaMm": 297
+        }
+      ]
+    },
+    {
+      "sifra": "IMPORT-A5-002",
+      "naziv": "Uvozni flajer A5 sjaj",
+      "opis": "Drugi test proizvod za proveru liste proizvoda pri uvozu.",
+      "kategorija": "Flajeri",
+      "potkategorija": "A5",
+      "jedinicnaCena": 22,
+      "kolicinaNaLageru": 180,
+      "dostupneBoje": ["Bela", "Crna"],
+      "slikaUrl": "",
+      "dodatneSlike": [],
+      "uslugeStampe": [
+        {
+          "idUsluge": "IMPORT-USL-002",
+          "tipStampe": "Digitalna štampa",
+          "dodatnaCenaPoKomadu": 4,
+          "maxSirinaMm": 210,
+          "maxVisinaMm": 297
+        }
+      ]
+    }
+  ]
+}

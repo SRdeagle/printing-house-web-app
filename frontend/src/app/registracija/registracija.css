@@ -1,0 +1,51 @@
+.registracija-stranica {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 24px;
+}
+
+.registracija-kartica {
+  width: min(100%, 460px);
+  padding: 28px;
+  border: 1px solid #d7d7d7;
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+h1 {
+  margin-top: 0;
+}
+
+form {
+  display: grid;
+  gap: 8px;
+}
+
+input,
+select,
+button {
+  padding: 10px;
+  font: inherit;
+}
+
+button {
+  margin: 12px 0;
+  cursor: pointer;
+}
+
+small {
+  color: #555;
+}
+
+.message {
+  margin: 12px 0;
+}
+
+.error-message {
+  color: #b00020;
+}
+
+.success-message {
+  color: #136f2d;
+}

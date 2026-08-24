@@ -1,0 +1,39 @@
+{
+  "name": "backend_node",
+  "version": "1.0.0",
+  "description": "backend node",
+  "main": "dist/server.js",
+  "scripts": {
+    "start": "npm run serve",
+    "serve": "node dist/server.js",
+    "build": "tsc",
+    "seed": "npm run build && node dist/scripts/seed-database.js",
+    "seed:defense": "npm run build && node dist/scripts/seed-defense-database.js"
+  },
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@types/bcrypt": "^5.0.2",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/multer": "^2.0.0",
+    "@types/node": "^25.0.9",
+    "@types/nodemailer": "^6.4.17",
+    "@types/pdfkit": "^0.17.2",
+    "typescript": "5.7.3"
+  },
+  "dependencies": {
+    "bcrypt": "^5.1.1",
+    "cors": "^2.8.5",
+    "dotenv": "^16.6.1",
+    "express": "^5.2.1",
+    "jsonwebtoken": "^9.0.2",
+    "mongodb": "^6.18.0",
+    "mongoose": "^8.18.0",
+    "multer": "^2.0.1",
+    "nodemailer": "^6.10.1",
+    "pdfkit": "^0.17.1",
+    "sharp": "^0.34.3"
+  }
+}

@@ -1,0 +1,27 @@
+<main class="login-stranica">
+  <section class="login-kartica">
+    <h1>Printing House</h1>
+    <h2>Prijava</h2>
+
+    <form (ngSubmit)="login()">
+      <label for="username">Korisničko ime</label>
+      <input id="username" type="text" name="username" [(ngModel)]="username" />
+
+      <label for="password">Lozinka</label>
+      <input id="password" type="password" name="password" [(ngModel)]="password" />
+
+      <button type="submit">Prijavi se</button>
+    </form>
+
+    @if (error) {
+      <p class="message error-message">{{ error }}</p>
+    }
+
+    @if (message) {
+      <p class="message success-message">{{ message }}</p>
+    }
+
+    <a routerLink="/registracija">Nemate nalog? Registrujte se.</a>
+    <p><a routerLink="/forgot-password">Zaboravili ste lozinku?</a></p>
+  </section>
+</main>

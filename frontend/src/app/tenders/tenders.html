@@ -1,0 +1,80 @@
+<main class="tenders-page">
+  <section class="tenders-card">
+    <h1>Javne nabavke</h1>
+
+    <h2>Objavi javnu nabavku</h2>
+    <form (ngSubmit)="createTender()">
+      <label for="name">Naziv traženog proizvoda</label>
+      <input id="name" type="text" name="name" [(ngModel)]="item.naziv" />
+
+      <label for="category">Kategorija</label>
+      <select id="category" name="category" [(ngModel)]="selectedCategory" (change)="changeCategory()">
+        <option value="">Izaberite kategoriju</option>
+        @for (category of categories; track category._id) {
+          <option [value]="category.naziv">{{ category.naziv }}</option>
+        }
+      </select>
+
+      <label for="subcategory">Potkategorija</label>
+      <select id="subcategory" name="subcategory" [(ngModel)]="item.potkategorija" [disabled]="!selectedCategory">
+        <option value="">Izaberite potkategoriju</option>
+        @for (subcategory of getSubcategories(); track subcategory.naziv) {
+          <option [value]="subcategory.naziv">{{ subcategory.naziv }}</option>
+        }
+      </select>
+
+      <label for="color">Boja</label>
+      <input id="color" type="text" name="color" [(ngModel)]="item.boja" />
+      <label for="printType">Tip štampe</label>
+      <input id="printType" type="text" name="printType" [(ngModel)]="item.tipStampe" />
+      <label for="quantity">Količina</label>
+      <input id="quantity" type="number" min="1" name="quantity" [(ngModel)]="item.kolicina" />
+      <p class="deadline-info">Rok za ponude je automatski 10 minuta od objavljivanja.</p>
+      <label for="textForPrint">Tekst za štampu</label>
+      <textarea id="textForPrint" name="textForPrint" [(ngModel)]="item.tekstZaStampu"></textarea>
+      <button type="submit">Objavi</button>
+    </form>
+
+    <h2>Moje javne nabavke</h2>
+    @if (tenders.length === 0) {
+      <p>Još niste objavili javnu nabavku.</p>
+    } @else {
+      <table>
+        <thead><tr><th>Identifikator</th><th>Proizvod</th><th>Rok</th><th>Status</th><th>Ponude</th><th>Izveštaj</th></tr></thead>
+        <tbody>
+          @for (tender of tenders; track tender._id) {
+            <tr>
+              <td>{{ tender.identifikator }}</td>
+              <td>{{ tender.stavke[0].naziv }}</td>
+              <td>{{ tender.zatvaraSe | date: 'dd.MM.yyyy. HH:mm' }}</td>
+              <td>{{ tender.status }}</td>
+              <td>
+                @if (tender.ponude.length === 0) {
+                  Nema ponuda
+                } @else {
+                  @for (offer of tender.ponude; track offer._id) {
+                    <p>
+                      {{ offer.ukupanIznos }} RSD
+                      @if (canSelectOffer(tender)) {
+                        <button type="button" (click)="selectOffer(tender, offer._id)">Izaberi</button>
+                      }
+                    </p>
+                  }
+                }
+              </td>
+              <td>
+                @if (tender.status !== 'otvorena') {
+                  <button type="button" (click)="downloadOfferReport(tender)">Preuzmi PDF</button>
+                } @else {
+                  -
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+
+    @if (message) { <p class="message" [class.error-message]="hasMessageError">{{ message }}</p> }
+  </section>
+</main>

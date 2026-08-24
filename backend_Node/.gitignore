@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+uploads/profiles/*
+uploads/products/*
+uploads/designs/*
+!uploads/profiles/.gitkeep
+!uploads/products/.gitkeep
+!uploads/designs/.gitkeep

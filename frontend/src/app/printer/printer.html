@@ -1,0 +1,213 @@
+<main class="printer-page">
+  <section class="printer-card">
+    <h1>Panel štamparije</h1>
+
+    @if (message) {
+      <p class="message" [class.error-message]="hasMessageError">{{ message }}</p>
+    }
+
+    <h2>Otvorene javne nabavke</h2>
+    @if (openTenders.length === 0) {
+      <p>Trenutno nema otvorenih javnih nabavki.</p>
+    } @else {
+      <table>
+        <thead><tr><th>Identifikator</th><th>Proizvod</th><th>Količina</th><th>Rok</th><th>Ponuda</th></tr></thead>
+        <tbody>
+          @for (tender of openTenders; track tender._id) {
+            <tr>
+              <td>{{ tender.identifikator }}</td>
+              <td>{{ tender.stavke[0].naziv }}</td>
+              <td>{{ tender.stavke[0].kolicina }}</td>
+              <td>{{ tender.zatvaraSe }}</td>
+              <td>
+                <select name="offerProduct-{{ tender._id }}" [(ngModel)]="offerProductIds[tender._id]">
+                  <option value="">Izaberite proizvod</option>
+                  @for (product of getMatchingProducts(tender); track product._id) {
+                    <option [value]="product._id">{{ product.naziv }}</option>
+                  }
+                </select>
+                <input type="number" min="0" name="offerAmount-{{ tender._id }}" [(ngModel)]="offerAmounts[tender._id]" placeholder="Iznos RSD" />
+                <button type="button" (click)="submitOffer(tender)">Pošalji ponudu</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+
+    <h2>Fakture za obradu</h2>
+    @if (invoices.length === 0) {
+      <p>Trenutno nema faktura.</p>
+    } @else {
+      <table>
+        <thead>
+          <tr>
+            <th>Broj fakture</th>
+            <th>Klijent</th>
+            <th>Stavke</th>
+            <th>Iznos</th>
+            <th>Status</th>
+            <th>Akcija</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (invoice of invoices; track invoice._id) {
+            <tr>
+              <td>{{ invoice.brojFakture }}</td>
+              <td>{{ invoice.klijent.ime }} {{ invoice.klijent.prezime }}</td>
+              <td>{{ invoice.stavke.length }}</td>
+              <td>{{ invoice.ukupanIznos }} RSD</td>
+              <td>{{ invoice.status }}</td>
+              <td>
+                @if (invoice.status === 'naruceno' || invoice.status === 'placeno') {
+                  <button type="button" (click)="startPrinting(invoice)">Započni štampu</button>
+                } @else if (invoice.status === 'u_stampi') {
+                  <button type="button" (click)="markAsDelivered(invoice)">Označi kao isporučeno</button>
+                } @else {
+                  -
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+
+    <h2>Dodaj proizvod</h2>
+    <form (ngSubmit)="createProduct()">
+      <label for="code">Šifra</label>
+      <input id="code" type="text" name="code" [(ngModel)]="product.code" />
+
+      <label for="name">Naziv</label>
+      <input id="name" type="text" name="name" [(ngModel)]="product.name" />
+
+      <label for="description">Opis</label>
+      <textarea id="description" name="description" [(ngModel)]="product.description"></textarea>
+
+      <label for="category">Kategorija</label>
+      <select id="category" name="category" [(ngModel)]="selectedCategory" (change)="changeCategory()">
+        <option value="">Izaberite kategoriju</option>
+        @for (category of categories; track category._id) {
+          <option [value]="category.naziv">{{ category.naziv }}</option>
+        }
+      </select>
+
+      <label for="subcategory">Potkategorija</label>
+      <select id="subcategory" name="subcategory" [(ngModel)]="product.subcategory" [disabled]="!selectedCategory">
+        <option value="">Izaberite potkategoriju</option>
+        @for (subcategory of getSubcategories(); track subcategory.naziv) {
+          <option [value]="subcategory.naziv">{{ subcategory.naziv }}</option>
+        }
+      </select>
+
+      <label for="price">Jedinična cena (RSD)</label>
+      <input id="price" type="number" name="price" min="0" [(ngModel)]="product.price" />
+
+      <label for="stock">Količina na lageru</label>
+      <input id="stock" type="number" name="stock" min="0" [(ngModel)]="product.stock" />
+
+      <label for="colors">Boje, razdvojene zarezom</label>
+      <input id="colors" type="text" name="colors" [ngModel]="product.colors.join(', ')" (ngModelChange)="changeColors($event)" />
+
+      <h3>Usluga štampe</h3>
+      <label for="printType">Tip štampe</label>
+      <input id="printType" type="text" name="printType" [(ngModel)]="product.printService.type" />
+
+      <label for="printPrice">Dodatna cena po komadu (RSD)</label>
+      <input id="printPrice" type="number" name="printPrice" min="0" [(ngModel)]="product.printService.price" />
+
+      <label for="maxWidth">Maksimalna širina (mm)</label>
+      <input id="maxWidth" type="number" name="maxWidth" min="1" [(ngModel)]="product.printService.maxWidth" />
+
+      <label for="maxHeight">Maksimalna visina (mm)</label>
+      <input id="maxHeight" type="number" name="maxHeight" min="1" [(ngModel)]="product.printService.maxHeight" />
+
+      <button type="submit">Dodaj proizvod</button>
+    </form>
+
+    <h2>Uvoz lagera iz JSON fajla</h2>
+    <div class="warehouse-import">
+      <input type="file" accept="application/json,.json" (change)="selectWarehouseFile($event)" />
+      @if (importMessage) {
+        <p class="action-message" [class.error-message]="importHasError">{{ importMessage }}</p>
+      }
+      @if (importedProducts.length > 0) {
+        <p>Proizvodi spremni za uvoz:</p>
+        <ul>
+          @for (product of importedProducts; track product.sifra) {
+            <li>{{ product.sifra }} - {{ product.naziv }} ({{ product.kolicinaNaLageru }} kom.)</li>
+          }
+        </ul>
+        <button type="button" (click)="confirmWarehouseImport()">Potvrdi uvoz</button>
+      }
+    </div>
+
+    <h2>Moji proizvodi</h2>
+    @if (products.length === 0) {
+      <p>Još nemate proizvoda.</p>
+    } @else {
+      <table>
+        <thead>
+          <tr>
+            <th>Šifra</th>
+            <th>Slika</th>
+            <th>Naziv</th>
+            <th>Cena</th>
+            <th>Lager</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (product of products; track product._id) {
+            <tr>
+              <td>{{ product.sifra }}</td>
+              <td>
+                @if (product.slikaUrl) {
+                  <img class="product-thumbnail" [src]="'http://localhost:4000' + product.slikaUrl" alt="Slika proizvoda" />
+                } @else {
+                  -
+                }
+              </td>
+              <td>{{ product.naziv }}</td>
+              <td>{{ product.jedinicnaCena }} RSD</td>
+              <td>
+                @if (product.aktivan) {
+                  <input type="number" min="0" step="1" name="stock-{{ product._id }}" [(ngModel)]="stockValues[product._id]" />
+                } @else {
+                  {{ product.kolicinaNaLageru }}
+                }
+              </td>
+              <td>{{ product.aktivan ? 'Aktivan' : 'Neaktivan' }}</td>
+              <td>
+                @if (product.aktivan) {
+                  <button type="button" (click)="updateStock(product)">Sačuvaj lager</button>
+                  <button type="button" (click)="selectProductForImages(product)">Dodaj slike</button>
+                  <button type="button" class="deactivate" (click)="deactivateProduct(product)">Deaktiviraj</button>
+                  @if (stockMessages[product._id]) {
+                    <p class="action-message" [class.error-message]="stockMessageErrors[product._id]">{{ stockMessages[product._id] }}</p>
+                  }
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+
+    @if (selectedProductForImages) {
+      <h2>Slike proizvoda: {{ selectedProductForImages.naziv }}</h2>
+      <div class="image-upload">
+        <label for="mainImage">Glavna slika</label>
+        <input id="mainImage" type="file" accept="image/jpeg,image/png,image/gif" (change)="selectMainImage($event)" />
+        <label for="additionalImages">Dodatne slike (najviše 3)</label>
+        <input id="additionalImages" type="file" accept="image/jpeg,image/png,image/gif" multiple (change)="selectAdditionalImages($event)" />
+        <button type="button" (click)="uploadProductImages()">Sačuvaj slike</button>
+        @if (imageUploadMessage) {
+          <p class="action-message" [class.error-message]="imageUploadHasError">{{ imageUploadMessage }}</p>
+        }
+      </div>
+    }
+
+  </section>
+</main>

@@ -1,0 +1,63 @@
+<main class="registracija-stranica">
+  <section class="registracija-kartica">
+    <h1>Registracija</h1>
+
+    <form (ngSubmit)="registrujSe()">
+      <label for="username">Korisničko ime</label>
+      <input id="username" type="text" name="username" [(ngModel)]="username" />
+
+      <label for="password">Lozinka</label>
+      <input id="password" type="password" name="password" [(ngModel)]="password" />
+      <small>8-12 karaktera, počinje slovom i sadrži veliko slovo, broj i specijalni znak.</small>
+
+      <label for="role">Tip naloga</label>
+      <select id="role" name="role" [(ngModel)]="role">
+        <option value="klijent_fizicko">Fizičko lice</option>
+        <option value="klijent_pravno">Pravno lice</option>
+        <option value="stampar">Štamparija</option>
+      </select>
+
+      <label for="ime">Ime</label>
+      <input id="ime" type="text" name="ime" [(ngModel)]="ime" />
+
+      <label for="prezime">Prezime</label>
+      <input id="prezime" type="text" name="prezime" [(ngModel)]="prezime" />
+
+      <label for="telefon">Kontakt telefon</label>
+      <input id="telefon" type="tel" name="telefon" [(ngModel)]="telefon" />
+
+      <label for="email">E-mail adresa</label>
+      <input id="email" type="email" name="email" [(ngModel)]="email" />
+
+      @if (requiresInstitution()) {
+        <h2>Podaci institucije</h2>
+
+        <label for="institutionName">Naziv</label>
+        <input id="institutionName" type="text" name="institutionName" [(ngModel)]="institutionName" />
+
+        <label for="institutionAddress">Adresa</label>
+        <input id="institutionAddress" type="text" name="institutionAddress" [(ngModel)]="institutionAddress" />
+
+        <label for="institutionCity">Grad</label>
+        <input id="institutionCity" type="text" name="institutionCity" [(ngModel)]="institutionCity" />
+
+        <label for="registrationNumber">Matični broj</label>
+        <input id="registrationNumber" type="text" name="registrationNumber" [(ngModel)]="registrationNumber" />
+
+        <label for="taxNumber">PIB</label>
+        <input id="taxNumber" type="text" name="taxNumber" [(ngModel)]="taxNumber" />
+      }
+
+      <button type="submit">Pošalji zahtev</button>
+    </form>
+
+    @if (error) {
+      <p class="message error-message">{{ error }}</p>
+    }
+
+    @if (message) {
+      <p class="message success-message">{{ message }}</p>
+    }
+
+  </section>
+</main>

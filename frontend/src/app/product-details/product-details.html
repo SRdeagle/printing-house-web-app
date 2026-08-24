@@ -1,0 +1,110 @@
+<main class="details-page">
+  <section class="details-card">
+    @if (error) {
+      <p class="error">{{ error }}</p>
+    } @else {
+      <h1>{{ product.naziv }}</h1>
+      @if (selectedImageUrl) {
+        <div class="product-preview">
+          <img class="main-product-image" [src]="selectedImageUrl" alt="{{ product.naziv }}" />
+          @if (canAddToCart && textForPrint.trim()) {
+            <p class="print-text-preview">{{ textForPrint }}</p>
+          }
+          @if (canAddToCart && designPreviewUrl) {
+            <img class="design-image-preview" [src]="designPreviewUrl" alt="Pregled dizajna za štampu" />
+          }
+        </div>
+        <div class="product-gallery">
+          <button type="button" (click)="selectImage(product.slikaUrl)">Glavna slika</button>
+          @for (image of product.dodatneSlike; track image) {
+            <button type="button" (click)="selectImage(image)">Dodatna slika</button>
+          }
+        </div>
+      }
+      <p>{{ product.opis }}</p>
+
+      <p><strong>Kategorija:</strong> {{ product.kategorija }} / {{ product.potkategorija }}</p>
+      <p><strong>Štamparija:</strong> {{ product.stamparija.institucija.naziv || 'Nije dostupno' }}</p>
+      <p><strong>Grad:</strong> {{ product.stamparija.institucija.grad || 'Nije dostupno' }}</p>
+      <p class="rating-summary"><strong>Ocene:</strong> {{ getLikeCount() }} lajkova · {{ getDislikeCount() }} dislajkova</p>
+      @if (mapUrl) {
+        <iframe class="printer-map" [src]="mapUrl" title="Lokacija štamparije"></iframe>
+      }
+      <p><strong>Cena:</strong> {{ product.jedinicnaCena }} RSD</p>
+      <p><strong>Na lageru:</strong> {{ product.kolicinaNaLageru }}</p>
+      <p><strong>Dostupne boje:</strong> {{ product.dostupneBoje.join(', ') }}</p>
+
+      <h2>Usluge štampe</h2>
+      @if (product.uslugeStampe.length === 0) {
+        <p>Za ovaj proizvod trenutno nema dodatnih usluga štampe.</p>
+      } @else {
+        <ul>
+          @for (service of product.uslugeStampe; track service.idUsluge) {
+            <li>
+              {{ service.tipStampe }} — dodatno {{ service.dodatnaCenaPoKomadu }} RSD po komadu
+              (maks. {{ service.maxSirinaMm }} × {{ service.maxVisinaMm }} mm)
+            </li>
+          }
+        </ul>
+      }
+
+      @if (canAddToCart) {
+        <h2>Dodavanje u korpu</h2>
+        <form (ngSubmit)="addToCart()">
+          <label for="color">Boja</label>
+          <select id="color" name="color" [(ngModel)]="selectedColor">
+            @for (color of product.dostupneBoje; track color) {
+              <option [value]="color">{{ color }}</option>
+            }
+          </select>
+
+          <label for="printService">Usluga štampe</label>
+          <select id="printService" name="printService" [(ngModel)]="selectedPrintServiceId">
+            @for (service of product.uslugeStampe; track service.idUsluge) {
+              <option [value]="service.idUsluge">{{ service.tipStampe }}</option>
+            }
+          </select>
+
+          <label for="quantity">Količina</label>
+          <input id="quantity" type="number" name="quantity" min="1" [max]="product.kolicinaNaLageru" [(ngModel)]="quantity" />
+
+        <label for="textForPrint">Tekst za štampu (opciono)</label>
+        <textarea id="textForPrint" name="textForPrint" [(ngModel)]="textForPrint" (ngModelChange)="changeTextForPrint()"></textarea>
+        @if (textForPrint.trim()) {
+          <small>Tekst je prikazan u pregledu proizvoda. Izbor slike će ga zameniti.</small>
+        }
+
+          <label for="design">Fajl/dizajn za štampu (opciono)</label>
+          <input id="design" type="file" accept="image/jpeg,image/png,image/gif" (change)="selectDesignFile($event)" />
+          @if (selectedDesignFile) {
+          <small>Izabran fajl: {{ selectedDesignFile.name }}. On zamenjuje tekst za štampu.</small>
+          }
+
+          <div class="form-actions">
+            <button type="submit" [disabled]="product.uslugeStampe.length === 0">Dodaj u korpu</button>
+            <button type="button" class="secondary-button" (click)="resetCustomization()">Poništi</button>
+            <button type="button" class="secondary-button" (click)="goBack()">Nazad</button>
+          </div>
+        </form>
+      } @else {
+        <p class="login-prompt">Za dodavanje proizvoda u korpu potrebno je da se <a routerLink="/login">prijavite</a>.</p>
+      }
+
+      @if (message) {
+        <p class="message" [class.error-message]="hasMessageError">{{ message }}</p>
+      }
+
+      <h2>Ocene kupaca</h2>
+      @if (ratings.length === 0) {
+        <p>Proizvod još nema ocena.</p>
+      } @else {
+        @for (rating of getRecentRatings(); track rating._id) {
+          <article class="rating" [class.current-user-rating]="isCurrentUserRating(rating)">
+            <strong>{{ rating.klijent.korisnickoIme }} — {{ rating.glas }}</strong>
+            <p>{{ rating.komentar }}</p>
+          </article>
+        }
+      }
+    }
+  </section>
+</main>

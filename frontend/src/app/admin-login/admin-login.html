@@ -1,0 +1,13 @@
+<main class="login-page">
+  <section class="login-card">
+    <h1>Administratorska prijava</h1>
+    <form (ngSubmit)="login()">
+      <label for="username">Korisničko ime</label>
+      <input id="username" name="username" [(ngModel)]="username" />
+      <label for="password">Lozinka</label>
+      <input id="password" type="password" name="password" [(ngModel)]="password" />
+      <button type="submit">Prijavi se</button>
+    </form>
+    @if (error) { <p class="error">{{ error }}</p> }
+  </section>
+</main>

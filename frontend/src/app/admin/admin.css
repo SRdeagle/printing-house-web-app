@@ -1,0 +1,21 @@
+.admin-page { max-width: 1240px; margin: auto; padding: 24px; }
+.statistics-section { margin: 24px 0 32px; }
+.section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.charts-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.chart-card { padding: 16px; border: 1px solid #d7d7d7; border-radius: 8px; background: #fff; }
+.chart-card h3 { margin-top: 0; font-size: 16px; }
+.chart-card-wide { grid-column: 1 / -1; }
+.chart-container { position: relative; height: 280px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 10px; border: 1px solid #d7d7d7; text-align: left; }
+button { margin: 4px; padding: 8px 12px; cursor: pointer; }
+form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; }
+input, select { padding: 8px; }
+.error-message { color: #b42318; }
+@media (max-width: 800px) {
+  .admin-page { padding: 16px; overflow-x: auto; }
+  .charts-grid { grid-template-columns: 1fr; }
+  .chart-card-wide { grid-column: auto; }
+  table { min-width: 760px; }
+  .section-heading { align-items: flex-start; flex-direction: column; }
+}

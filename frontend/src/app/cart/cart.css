@@ -1,0 +1,71 @@
+.cart-page {
+  min-height: 100vh;
+  padding: 32px;
+  background-color: #f4f4f4;
+}
+
+.cart-card {
+  max-width: 900px;
+  margin: auto;
+  padding: 32px;
+  background-color: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px #00000020;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 10px;
+  border-bottom: 1px solid #dddddd;
+  text-align: left;
+}
+
+.error {
+  color: #b42318;
+}
+
+input {
+  width: 64px;
+  padding: 6px;
+}
+
+button {
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 4px;
+  color: white;
+  background-color: #b42318;
+  cursor: pointer;
+}
+
+.create-invoice {
+  margin-top: 12px;
+  background-color: #216e39;
+}
+
+@media (max-width: 800px) {
+  .cart-page { padding: 16px; }
+  .cart-card { padding: 20px; overflow-x: auto; }
+  table { min-width: 720px; }
+}
+.printer-cart-group {
+  margin: 20px 0;
+  padding: 16px;
+  border: 1px solid #d8dee6;
+  border-radius: 8px;
+}
+
+.printer-cart-group h2 {
+  margin-top: 0;
+}
+
+.printer-total {
+  margin: 12px 0 0;
+  font-weight: 700;
+  text-align: right;
+}

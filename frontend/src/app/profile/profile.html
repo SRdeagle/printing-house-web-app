@@ -1,0 +1,40 @@
+<main class="profile-page">
+  <section class="profile-card">
+    <h1>Moj profil</h1>
+    <p><strong>Korisničko ime:</strong> {{ username }}</p>
+
+    <h2>Profilna slika</h2>
+    @if (profileImageUrl) {
+      <img class="profile-image" [src]="profileImageUrl" alt="Profilna slika" />
+    }
+    <input type="file" accept="image/jpeg,image/png,image/gif" (change)="selectImage($event)" />
+    <button type="button" (click)="uploadProfileImage()">Sačuvaj sliku</button>
+
+    <h2>Osnovni podaci</h2>
+    <form (ngSubmit)="updateProfile()">
+      <label for="firstName">Ime</label>
+      <input id="firstName" type="text" name="firstName" [(ngModel)]="firstName" />
+      <label for="lastName">Prezime</label>
+      <input id="lastName" type="text" name="lastName" [(ngModel)]="lastName" />
+      <label for="phone">Telefon</label>
+      <input id="phone" type="tel" name="phone" [(ngModel)]="phone" />
+      <label for="email">E-mail</label>
+      <input id="email" type="email" name="email" [(ngModel)]="email" />
+      <button type="submit">Sačuvaj podatke</button>
+    </form>
+
+    <h2>Promena lozinke</h2>
+    <form (ngSubmit)="changePassword()">
+      <label for="currentPassword">Trenutna lozinka</label>
+      <input id="currentPassword" type="password" name="currentPassword" [(ngModel)]="currentPassword" />
+      <label for="newPassword">Nova lozinka</label>
+      <input id="newPassword" type="password" name="newPassword" [(ngModel)]="newPassword" />
+      <small>8-12 karaktera, počinje slovom i sadrži veliko slovo, broj i specijalni znak.</small>
+      <button type="submit">Promeni lozinku</button>
+    </form>
+
+    @if (message) {
+      <p class="message" [class.error-message]="hasMessageError">{{ message }}</p>
+    }
+  </section>
+</main>

@@ -1,0 +1,86 @@
+<main class="home-page">
+  <section class="home-card">
+    <h1>Printing House</h1>
+    @if (isLoggedIn) {
+      <h2>Dobro došli, {{ user.ime }} {{ user.prezime }}</h2>
+      <p>Uspešno ste prijavljeni kao: {{ user.uloga }}</p>
+    } @else {
+      <p>Pronađite proizvod i štampariju koja vam odgovara.</p>
+      <p>Registrovanih štamparija: <strong>{{ publicSummary.printerCount }}</strong></p>
+    }
+
+    @if (!isLoggedIn && publicSummary.topProducts.length > 0) {
+      <h3>TOP 5 proizvoda po broju lajkova</h3>
+      <ol class="top-products">
+        @for (product of publicSummary.topProducts; track product._id) {
+          <li>
+            <a [routerLink]="['/product', product._id]">{{ product.naziv }}</a>
+            — {{ product.likeCount }} lajkova
+          </li>
+        }
+      </ol>
+    }
+
+    <h3>Kategorije</h3>
+    <ul class="categories">
+      @for (category of categories; track category._id) {
+        <li>{{ category.naziv }}: {{ getSubcategoryNames(category) }}</li>
+      }
+    </ul>
+
+    <h3>Proizvodi</h3>
+    <div class="filters">
+      <label for="search">Pretraži naziv</label>
+      <input id="search" type="search" name="search" [(ngModel)]="searchText" (ngModelChange)="changeSearch()" placeholder="Unesite naziv proizvoda" />
+
+      <label for="category">Kategorija</label>
+      <select id="category" name="category" [(ngModel)]="selectedCategory" (change)="changeCategory()">
+        <option value="">Sve kategorije</option>
+        @for (category of categories; track category._id) {
+          <option [value]="category.naziv">{{ category.naziv }}</option>
+        }
+      </select>
+
+      <label for="subcategory">Potkategorija</label>
+      <select id="subcategory" name="subcategory" [(ngModel)]="selectedSubcategory" (change)="changeSubcategory()" [disabled]="!selectedCategory">
+        <option value="">Sve potkategorije</option>
+        @for (subcategory of getSelectedSubcategories(); track subcategory.naziv) {
+          <option [value]="subcategory.naziv">{{ subcategory.naziv }}</option>
+        }
+      </select>
+
+      <label for="sort">Sortiranje</label>
+      <select id="sort" name="sort" [(ngModel)]="selectedSort" (change)="changeSort()">
+        <option value="name">Naziv (A–Z)</option>
+        <option value="priceAscending">Cena (rastuće)</option>
+        <option value="priceDescending">Cena (opadajuće)</option>
+      </select>
+    </div>
+
+    <table>
+      <thead>
+          <tr>
+          <th><button type="button" class="sort-button" (click)="toggleNameSort()">Naziv{{ getNameSortIndicator() }}</button></th>
+          <th>Kategorija</th>
+          <th>Cena</th>
+          <th>Na lageru</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (product of products; track product._id) {
+          <tr>
+            <td><a [routerLink]="['/product', product._id]">{{ product.naziv }}</a></td>
+            <td>{{ product.kategorija }} / {{ product.potkategorija }}</td>
+            <td>{{ product.jedinicnaCena }} RSD</td>
+            <td>{{ product.kolicinaNaLageru }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    @if (error) {
+      <p class="error">{{ error }}</p>
+    }
+
+  </section>
+</main>

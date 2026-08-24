@@ -1,0 +1,90 @@
+<main class="admin-page">
+  <h1>Administratorski panel</h1>
+  <section class="statistics-section">
+    <div class="section-heading">
+      <h2>Statistike</h2>
+      <button type="button" (click)="loadStatistics()">Osveži statistike</button>
+    </div>
+    @if (statisticsMessage) {
+      <p [class.error-message]="hasStatisticsError">{{ statisticsMessage }}</p>
+    }
+    <div class="charts-grid">
+      <article class="chart-card"><h3>Promet štamparija - poslednja 3 meseca</h3><div class="chart-container"><canvas #revenueChart></canvas></div></article>
+      <article class="chart-card"><h3>Najprodavaniji proizvodi - poslednji mesec</h3><div class="chart-container"><canvas #salesChart></canvas></div></article>
+      <article class="chart-card chart-card-wide"><h3>Trend ocena proizvoda - poslednja 3 meseca</h3><div class="chart-container"><canvas #ratingsChart></canvas></div></article>
+    </div>
+  </section>
+  <h2>Zahtevi za registraciju</h2>
+  @if (requests.length > 0) {
+    <table>
+      <tr><th>Korisničko ime</th><th>Ime i prezime</th><th>E-mail</th><th>Akcije</th></tr>
+      @for (user of requests; track user._id) {
+        <tr>
+          <td>{{ user.korisnickoIme }}</td><td>{{ user.ime }} {{ user.prezime }}</td><td>{{ user.email }}</td>
+          <td><button (click)="approve(user)">Odobri</button><button (click)="reject(user)">Odbaci</button></td>
+        </tr>
+      }
+    </table>
+  } @else { <p>Nema zahteva za registraciju.</p> }
+
+  <h2>Postojeći korisnici</h2>
+  @if (users.length > 0) {
+    <table>
+      <tr><th>Korisničko ime</th><th>Uloga</th><th>Status</th><th>E-mail</th><th>Akcija</th></tr>
+      @for (user of users; track user._id) {
+        <tr>
+          <td>{{ user.korisnickoIme }}</td><td>{{ user.uloga }}</td><td>{{ user.status }}</td><td>{{ user.email }}</td>
+          <td>
+            @if (user.status !== 'deleted') {
+              <button type="button" (click)="editUser(user)">Izmeni</button>
+              <button (click)="deleteUser(user)">Deaktiviraj</button>
+            }
+          </td>
+        </tr>
+      }
+    </table>
+  } @else { <p>Nema korisnika.</p> }
+
+  @if (editedUser) {
+    <h3>Izmena korisnika: {{ editedUser.korisnickoIme }}</h3>
+    <form (ngSubmit)="saveUserChanges()">
+      <label for="editedFirstName">Ime</label>
+      <input id="editedFirstName" type="text" name="editedFirstName" [(ngModel)]="editedUser.ime" />
+      <label for="editedLastName">Prezime</label>
+      <input id="editedLastName" type="text" name="editedLastName" [(ngModel)]="editedUser.prezime" />
+      <label for="editedPhone">Telefon</label>
+      <input id="editedPhone" type="tel" name="editedPhone" [(ngModel)]="editedUser.telefon" />
+      <label for="editedEmail">E-mail</label>
+      <input id="editedEmail" type="email" name="editedEmail" [(ngModel)]="editedUser.email" />
+      <button type="submit">Sačuvaj izmene</button>
+      <button type="button" (click)="cancelUserEdit()">Odustani</button>
+    </form>
+  }
+
+  <h2>Kategorije proizvoda</h2>
+  <form (ngSubmit)="createCategory()">
+    <label for="categoryName">Nova kategorija</label>
+    <input id="categoryName" type="text" name="categoryName" [(ngModel)]="categoryName" />
+    <button type="submit">Dodaj kategoriju</button>
+  </form>
+
+  <form (ngSubmit)="addSubcategory()">
+    <label for="selectedCategory">Kategorija</label>
+    <select id="selectedCategory" name="selectedCategory" [(ngModel)]="selectedCategory">
+      <option value="">Izaberite kategoriju</option>
+      @for (category of categories; track category._id) {
+        <option [value]="category.naziv">{{ category.naziv }}</option>
+      }
+    </select>
+    <label for="subcategoryName">Nova potkategorija</label>
+    <input id="subcategoryName" type="text" name="subcategoryName" [(ngModel)]="subcategoryName" />
+    <button type="submit">Dodaj potkategoriju</button>
+  </form>
+
+  <ul>
+    @for (category of categories; track category._id) {
+      <li>{{ category.naziv }}: {{ category.potkategorije.length }} potkategorija</li>
+    }
+  </ul>
+  @if (message) { <p [class.error-message]="hasMessageError">{{ message }}</p> }
+</main>

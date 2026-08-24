@@ -1,0 +1,153 @@
+.invoices-page {
+  min-height: 100vh;
+  padding: 32px;
+  background-color: #f4f4f4;
+}
+
+.invoices-card {
+  max-width: 900px;
+  margin: auto;
+  padding: 32px;
+  background-color: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px #00000020;
+}
+
+.invoice-item {
+  margin-bottom: 10px;
+}
+
+.invoice-item p {
+  margin: 4px 0;
+}
+
+.invoice-item span {
+  font-weight: 600;
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.status-naruceno { color: #7a4b00; background: #fff3cd; }
+.status-placeno { color: #0a5d7d; background: #d9f3ff; }
+.status-u_stampi { color: #5d3a9b; background: #eee5ff; }
+.status-isporuceno { color: #126b3f; background: #dff7e8; }
+.status-primljeno { color: #216e39; background: #d9f3e2; }
+.status-otkazano { color: #9b1c1c; background: #ffe1e1; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 10px;
+  border-bottom: 1px solid #dddddd;
+  text-align: left;
+}
+
+.error {
+  color: #b42318;
+}
+
+button {
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 4px;
+  color: white;
+  background-color: #216e39;
+  cursor: pointer;
+}
+
+.sort-button {
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  font-weight: 700;
+  text-align: left;
+}
+
+.printer-city {
+  display: block;
+  margin-top: 3px;
+  color: #667085;
+}
+
+.actions-cell {
+  min-width: 180px;
+}
+
+.invoice-actions {
+  display: grid;
+  gap: 8px;
+}
+
+.action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pdf-button {
+  color: #174ea6;
+  background-color: #e8f0fe;
+}
+
+.cancel-button {
+  background-color: #b42318;
+}
+
+.rating-actions {
+  display: grid;
+  gap: 6px;
+}
+
+.rating-action-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: #f5f7f8;
+}
+
+.rated-label {
+  color: #216e39;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.no-action {
+  color: #667085;
+  font-size: 13px;
+}
+
+form {
+  display: grid;
+  max-width: 500px;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+select,
+textarea {
+  padding: 8px;
+}
+
+@media (max-width: 800px) {
+  .invoices-card {
+    padding: 20px;
+    overflow-x: auto;
+  }
+
+  .invoices-page { padding: 16px; }
+  table { min-width: 1000px; }
+}
