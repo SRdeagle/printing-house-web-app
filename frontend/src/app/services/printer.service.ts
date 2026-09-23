@@ -11,12 +11,12 @@ export class PrinterProductData {
   price: number = 0
   stock: number = 0
   colors: string[] = []
-  printService: {
+  printServices: {
     type: string
     price: number
     maxWidth: number
     maxHeight: number
-  } = { type: '', price: 0, maxWidth: 1, maxHeight: 1 }
+  }[] = [{ type: '', price: 0, maxWidth: 1, maxHeight: 1 }]
 }
 
 @Injectable({
@@ -31,8 +31,16 @@ export class PrinterService {
     return this.http.get<Product[]>(`${this.uri}/mine`, { headers: this.getAuthHeaders() })
   }
 
-  createProduct(data: PrinterProductData) {
-    return this.http.post<Product>(this.uri, data, { headers: this.getAuthHeaders() })
+  createProduct(data: PrinterProductData, mainImage: File, additionalImages: File[]) {
+    const formData = new FormData()
+    formData.append('product', JSON.stringify(data))
+    formData.append('mainImage', mainImage)
+
+    for (const image of additionalImages) {
+      formData.append('additionalImages', image)
+    }
+
+    return this.http.post<Product>(this.uri, formData, { headers: this.getAuthHeaders() })
   }
 
   deactivateProduct(id: string) {

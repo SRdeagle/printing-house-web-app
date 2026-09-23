@@ -1,5 +1,6 @@
 import { Request, Response } from 'express'
 import CategoryModel from '../models/kategorija'
+import ProductModel from '../models/proizvod'
 
 export class CategoryController {
   getCategories(_req: Request, res: Response) {
@@ -7,6 +8,31 @@ export class CategoryController {
       .sort({ naziv: 1 })
       .then((categories) => res.json(categories))
       .catch(() => res.status(500).json({ message: 'Greška pri učitavanju kategorija.' }))
+  }
+
+  async getAvailableCategories(_req: Request, res: Response) {
+    try {
+      const activePairs = await ProductModel.aggregate([
+        { $match: { aktivan: true, kolicinaNaLageru: { $gt: 0 } } },
+        { $group: { _id: { kategorija: '$kategorija', potkategorija: '$potkategorija' } } }
+      ])
+
+      const subcategoriesByCategory = new Map<string, Set<string>>()
+      for (const pair of activePairs) {
+        const categoryName = pair._id.kategorija
+        const subcategoryName = pair._id.potkategorija
+        if (!subcategoriesByCategory.has(categoryName)) subcategoriesByCategory.set(categoryName, new Set())
+        subcategoriesByCategory.get(categoryName)?.add(subcategoryName)
+      }
+
+      const categories = await CategoryModel.find({ naziv: { $in: [...subcategoriesByCategory.keys()] } }, { naziv: 1, potkategorije: 1 }).sort({ naziv: 1 }).lean()
+      res.json(categories.map((category) => ({
+        ...category,
+        potkategorije: category.potkategorije.filter((subcategory) => subcategoriesByCategory.get(category.naziv)?.has(subcategory.naziv))
+      })))
+    } catch (_error) {
+      res.status(500).json({ message: 'Greška pri učitavanju dostupnih kategorija.' })
+    }
   }
 
   async createCategory(req: Request, res: Response) {

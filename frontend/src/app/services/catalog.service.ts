@@ -27,6 +27,10 @@ export class CatalogService {
     return this.http.get<Category[]>(`${this.uri}/category`)
   }
 
+  getAvailableCategories() {
+    return this.http.get<Category[]>(`${this.uri}/category/available`)
+  }
+
   getProducts(category: string = '', subcategory: string = '', search: string = '', sort: string = 'name') {
     const parameters: string[] = []
 

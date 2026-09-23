@@ -29,6 +29,10 @@
       <label for="email">E-mail adresa</label>
       <input id="email" type="email" name="email" [(ngModel)]="email" />
 
+      <label for="profileImage">Profilna slika (opciono)</label>
+      <input id="profileImage" type="file" accept="image/jpeg,image/png,image/gif" (change)="selectProfileImage($event)" />
+      <small>JPG, PNG ili GIF, dimenzija od 100×100 do 250×250 px. Ako je ne dodate, koristi se podrazumevana slika.</small>
+
       @if (requiresInstitution()) {
         <h2>Podaci institucije</h2>
 

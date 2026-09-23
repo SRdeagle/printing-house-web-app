@@ -18,6 +18,7 @@
         <a routerLink="/home">Katalog</a>
         <a routerLink="/cart">Korpa</a>
         <a routerLink="/invoices">Moje fakture</a>
+        <a routerLink="/archive">Arhiva proizvoda</a>
         @if (userRole === 'klijent_pravno') {
           <a routerLink="/tenders">Javne nabavke</a>
         }
@@ -31,5 +32,5 @@
 <router-outlet></router-outlet>
 
 <footer class="site-footer">
-  <p>Printing House · Programiranje internet aplikacija</p>
+  <p>Printing House</p>
 </footer>

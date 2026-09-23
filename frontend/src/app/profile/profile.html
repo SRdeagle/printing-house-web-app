@@ -33,6 +33,42 @@
       <button type="submit">Promeni lozinku</button>
     </form>
 
+    @if (userRole === 'klijent_fizicko' || userRole === 'klijent_pravno') {
+      <h2>Prethodne i aktuelne narudžbine</h2>
+      @if (invoices.length === 0) {
+        <p>Nemate evidentirane narudžbine.</p>
+      } @else {
+        <div class="orders-table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>ID fakture</th>
+                <th role="button" tabindex="0" (click)="setInvoiceSort('printer')">Štamparija{{ getInvoiceSortIndicator('printer') }}</th>
+                <th>Grad</th>
+                <th>Proizvodi</th>
+                <th role="button" tabindex="0" (click)="setInvoiceSort('amount')">Ukupan iznos{{ getInvoiceSortIndicator('amount') }}</th>
+                <th role="button" tabindex="0" (click)="setInvoiceSort('date')">Datum{{ getInvoiceSortIndicator('date') }}</th>
+                <th>Akcija</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (invoice of getSortedInvoices(); track invoice._id) {
+                <tr>
+                  <td>{{ invoice.brojFakture }}</td>
+                  <td>{{ invoice.stamparija.institucija.naziv }}</td>
+                  <td>{{ invoice.stamparija.institucija.grad }}</td>
+                  <td><ol>@for (item of invoice.stavke; track item._id) { <li>{{ item.nazivProizvoda }} ({{ item.kolicina }})</li> }</ol></td>
+                  <td>{{ invoice.ukupanIznos }} RSD</td>
+                  <td>{{ invoice.createdAt | date: 'dd.MM.yyyy.' }}</td>
+                  <td>@if (invoice.status === 'naruceno') { <button type="button" class="cancel-order" (click)="cancelInvoice(invoice)">Otkaži</button> } @else { - }</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+
     @if (message) {
       <p class="message" [class.error-message]="hasMessageError">{{ message }}</p>
     }

@@ -40,3 +40,10 @@ button {
   border-radius: 50%;
   object-fit: cover;
 }
+
+.orders-table-wrapper { overflow-x: auto; }
+.orders-table-wrapper table { width: 100%; min-width: 760px; border-collapse: collapse; }
+.orders-table-wrapper th, .orders-table-wrapper td { padding: 9px; border-bottom: 1px solid #d7d7d7; text-align: left; vertical-align: top; }
+.orders-table-wrapper th[role='button'] { cursor: pointer; }
+.orders-table-wrapper ol { margin: 0; padding-left: 20px; }
+.cancel-order { background: #b42318; }

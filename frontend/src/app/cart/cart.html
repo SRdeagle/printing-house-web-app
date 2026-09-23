@@ -55,8 +55,27 @@
       }
 
       <h2>Ukupno: {{ getCartTotal() }} RSD</h2>
+      @if (!isLegalClient) {
+        <section class="payment-card">
+          <h2>Testno plaćanje karticom</h2>
+          <p>Podaci se koriste samo za proveru testne transakcije i ne čuvaju se u bazi.</p>
+          <label for="cardType">Tip kartice</label>
+          <select id="cardType" name="cardType" [(ngModel)]="cardType">
+            <option value="visa">Visa</option>
+            <option value="mastercard">Mastercard</option>
+            <option value="dina">Dina</option>
+          </select>
+          <label for="cardNumber">Broj kartice</label>
+          <input id="cardNumber" type="text" name="cardNumber" inputmode="numeric" autocomplete="cc-number" [(ngModel)]="cardNumber" placeholder="npr. 4242 4242 4242 4242" />
+          <div class="payment-details">
+            <div><label for="cvc">CVC</label><input id="cvc" type="text" name="cvc" inputmode="numeric" maxlength="4" autocomplete="cc-csc" [(ngModel)]="cvc" placeholder="123" /></div>
+            <div><label for="expiry">Datum isteka</label><input id="expiry" type="text" name="expiry" maxlength="5" autocomplete="cc-exp" [(ngModel)]="expiry" placeholder="MM/GG" /></div>
+          </div>
+          <small>Za uspešan test možete koristiti Visa broj 4242 4242 4242 4242, CVC 123 i budući datum.</small>
+        </section>
+      }
       <button type="button" class="create-invoice" [disabled]="creatingInvoice" (click)="createInvoice()">
-        {{ isLegalClient ? 'Kreiraj javne nabavke' : 'Kreiraj fakturu' }}
+        {{ isLegalClient ? 'Kreiraj javnu nabavku' : 'Plati i kreiraj fakture' }}
       </button>
     }
   </section>

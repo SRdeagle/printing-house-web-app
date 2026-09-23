@@ -10,8 +10,8 @@ export class TenderService {
 
   private uri = 'http://localhost:4000/tender'
 
-  createTender(item: object) {
-    return this.http.post<Tender>(this.uri, { item }, { headers: this.getAuthHeaders() })
+  createTender(items: object[]) {
+    return this.http.post<Tender>(this.uri, { items }, { headers: this.getAuthHeaders() })
   }
 
   createTendersFromCart() {
@@ -26,12 +26,8 @@ export class TenderService {
     return this.http.get<Tender[]>(`${this.uri}/open`, { headers: this.getAuthHeaders() })
   }
 
-  submitOffer(tenderId: string, productId: string, amount: number) {
-    return this.http.post<Tender>(`${this.uri}/offer`, { tenderId, productId, amount }, { headers: this.getAuthHeaders() })
-  }
-
-  selectOffer(tenderId: string, offerId: string) {
-    return this.http.post(`${this.uri}/select-offer`, { tenderId, offerId }, { headers: this.getAuthHeaders() })
+  submitOffer(tenderId: string, items: { requestedItemId: string; productId: string; amount: number }[]) {
+    return this.http.post<Tender>(`${this.uri}/offer`, { tenderId, items }, { headers: this.getAuthHeaders() })
   }
 
   downloadOfferReport(tenderId: string) {

@@ -1,43 +1,31 @@
-import { Location } from '@angular/common'
 import { Component, OnInit, inject } from '@angular/core'
-import { FormsModule } from '@angular/forms'
+import { DatePipe } from '@angular/common'
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser'
 import { ActivatedRoute, Router, RouterLink } from '@angular/router'
 import Product from '../models/product'
 import { CatalogService } from '../services/catalog.service'
-import { CartService } from '../services/cart.service'
 import Rating from '../models/rating'
 import { RatingService } from '../services/rating.service'
 
 @Component({
   selector: 'app-product-details',
-  imports: [FormsModule, RouterLink],
+  imports: [RouterLink, DatePipe],
   templateUrl: './product-details.html',
   styleUrl: './product-details.css'
 })
 export class ProductDetailsComponent implements OnInit {
   private route = inject(ActivatedRoute)
   private router = inject(Router)
-  private location = inject(Location)
   private catalogService = inject(CatalogService)
-  private cartService = inject(CartService)
   private ratingService = inject(RatingService)
   private sanitizer = inject(DomSanitizer)
 
   product: Product = new Product()
   error: string = ''
-  message: string = ''
-  hasMessageError: boolean = false
-  selectedColor: string = ''
-  selectedPrintServiceId: string = ''
-  quantity: number = 1
-  textForPrint: string = ''
   ratings: Rating[] = []
   selectedImageUrl: string = ''
-  selectedDesignFile: File | null = null
-  designPreviewUrl: string = ''
 
-  get canAddToCart() {
+  get canPrepareProduct() {
     const storedUser = localStorage.getItem('ulogovaniKorisnik')
 
     if (!storedUser || !localStorage.getItem('token')) {
@@ -74,8 +62,6 @@ export class ProductDetailsComponent implements OnInit {
     this.catalogService.getProduct(id).subscribe({
       next: (data) => {
         this.product = data
-        this.selectedColor = data.dostupneBoje[0] ?? ''
-        this.selectedPrintServiceId = data.uslugeStampe[0]?.idUsluge ?? ''
         this.restoreSelectedImage()
         this.loadRatings(data._id)
       },
@@ -90,93 +76,8 @@ export class ProductDetailsComponent implements OnInit {
     })
   }
 
-  addToCart() {
-    if (this.quantity < 1 || this.quantity > this.product.kolicinaNaLageru) {
-      this.message = 'Nema dovoljno proizvoda trenutno na stanju.'
-      this.hasMessageError = true
-      return
-    }
-
-    if (this.selectedDesignFile) {
-      this.cartService.uploadPrintDesign(this.selectedDesignFile).subscribe({
-        next: (data) => this.addItemToCart(data.imagePath),
-        error: (error) => {
-          this.message = error.error?.message ?? 'Otpremanje fajla za štampu nije uspelo.'
-          this.hasMessageError = true
-        }
-      })
-      return
-    }
-
-    this.addItemToCart()
-  }
-
-  selectDesignFile(event: Event) {
-    const input = event.target as HTMLInputElement
-    const file = input.files?.[0]
-
-    if (!file) {
-      return
-    }
-
-    if (!['image/jpeg', 'image/png', 'image/gif'].includes(file.type)) {
-      this.message = 'Dozvoljene su samo JPG, PNG i GIF slike.'
-      this.hasMessageError = true
-      input.value = ''
-      return
-    }
-
-    this.textForPrint = ''
-    this.selectedDesignFile = file
-    this.clearDesignPreview()
-    this.designPreviewUrl = URL.createObjectURL(file)
-  }
-
-  changeTextForPrint() {
-    if (!this.textForPrint.trim()) {
-      return
-    }
-
-    this.selectedDesignFile = null
-    this.clearDesignPreview()
-  }
-
-  resetCustomization() {
-    this.selectedColor = this.product.dostupneBoje[0] ?? ''
-    this.selectedPrintServiceId = this.product.uslugeStampe[0]?.idUsluge ?? ''
-    this.quantity = 1
-    this.textForPrint = ''
-    this.selectedDesignFile = null
-    this.clearDesignPreview()
-    this.message = ''
-    this.hasMessageError = false
-  }
-
-  goBack() {
-    this.location.back()
-  }
-
-  private clearDesignPreview() {
-    if (this.designPreviewUrl) {
-      URL.revokeObjectURL(this.designPreviewUrl)
-    }
-
-    this.designPreviewUrl = ''
-  }
-
-  private addItemToCart(designImagePath: string = '') {
-    this.cartService
-      .addItem(this.product._id, this.quantity, this.selectedColor, this.selectedPrintServiceId, this.textForPrint, designImagePath)
-      .subscribe({
-        next: () => {
-          this.message = 'Proizvod je dodat u korpu.'
-          this.hasMessageError = false
-        },
-        error: (error) => {
-          this.message = error.error?.message ?? 'Dodavanje proizvoda u korpu nije uspelo.'
-          this.hasMessageError = true
-        }
-      })
+  goToPreparation() {
+    this.router.navigate(['/product', this.product._id, 'prepare'])
   }
 
   selectImage(path: string) {

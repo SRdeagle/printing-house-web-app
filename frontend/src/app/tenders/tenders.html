@@ -3,7 +3,7 @@
     <h1>Javne nabavke</h1>
 
     <h2>Objavi javnu nabavku</h2>
-    <form (ngSubmit)="createTender()">
+    <form (ngSubmit)="addTenderItem()">
       <label for="name">Naziv traženog proizvoda</label>
       <input id="name" type="text" name="name" [(ngModel)]="item.naziv" />
 
@@ -32,20 +32,39 @@
       <p class="deadline-info">Rok za ponude je automatski 10 minuta od objavljivanja.</p>
       <label for="textForPrint">Tekst za štampu</label>
       <textarea id="textForPrint" name="textForPrint" [(ngModel)]="item.tekstZaStampu"></textarea>
-      <button type="submit">Objavi</button>
+      <button type="submit">Dodaj stavku</button>
     </form>
+
+    @if (tenderItems.length > 0) {
+      <h3>Stavke koje će biti objavljene</h3>
+      <ul class="tender-items-list">
+        @for (tenderItem of tenderItems; track $index) {
+          <li>
+            {{ tenderItem.naziv }} — {{ tenderItem.kolicina }} kom, {{ tenderItem.tipStampe }}
+            <button type="button" (click)="removeTenderItem($index)">Ukloni</button>
+          </li>
+        }
+      </ul>
+      <button type="button" (click)="createTender()">Objavi javnu nabavku</button>
+    }
 
     <h2>Moje javne nabavke</h2>
     @if (tenders.length === 0) {
       <p>Još niste objavili javnu nabavku.</p>
     } @else {
       <table>
-        <thead><tr><th>Identifikator</th><th>Proizvod</th><th>Rok</th><th>Status</th><th>Ponude</th><th>Izveštaj</th></tr></thead>
+        <thead><tr><th>Identifikator</th><th>Stavke</th><th>Rok</th><th>Status</th><th>Ponude</th><th>Izveštaj</th></tr></thead>
         <tbody>
           @for (tender of tenders; track tender._id) {
             <tr>
               <td>{{ tender.identifikator }}</td>
-              <td>{{ tender.stavke[0].naziv }}</td>
+              <td>
+                <ul>
+                  @for (item of tender.stavke; track item._id) {
+                    <li>{{ item.naziv }} ({{ item.kolicina }} kom)</li>
+                  }
+                </ul>
+              </td>
               <td>{{ tender.zatvaraSe | date: 'dd.MM.yyyy. HH:mm' }}</td>
               <td>{{ tender.status }}</td>
               <td>
@@ -53,12 +72,7 @@
                   Nema ponuda
                 } @else {
                   @for (offer of tender.ponude; track offer._id) {
-                    <p>
-                      {{ offer.ukupanIznos }} RSD
-                      @if (canSelectOffer(tender)) {
-                        <button type="button" (click)="selectOffer(tender, offer._id)">Izaberi</button>
-                      }
-                    </p>
+                    <p>{{ offer.ukupanIznos }} RSD</p>
                   }
                 }
               </td>

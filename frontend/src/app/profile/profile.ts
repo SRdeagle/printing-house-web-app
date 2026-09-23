@@ -1,15 +1,19 @@
 import { Component, OnInit, inject } from '@angular/core'
+import { DatePipe } from '@angular/common'
 import { FormsModule } from '@angular/forms'
 import { UserService } from '../services/user.service'
+import Invoice from '../models/invoice'
+import { InvoiceService } from '../services/invoice.service'
 
 @Component({
   selector: 'app-profile',
-  imports: [FormsModule],
+  imports: [FormsModule, DatePipe],
   templateUrl: './profile.html',
   styleUrl: './profile.css'
 })
 export class ProfileComponent implements OnInit {
   private userService = inject(UserService)
+  private invoiceService = inject(InvoiceService)
 
   username: string = ''
   firstName: string = ''
@@ -22,6 +26,10 @@ export class ProfileComponent implements OnInit {
   hasMessageError: boolean = false
   profileImageUrl: string = ''
   selectedImage: File | null = null
+  userRole: string = ''
+  invoices: Invoice[] = []
+  invoiceSortField: 'date' | 'printer' | 'amount' = 'date'
+  invoiceSortDirection: 1 | -1 = -1
 
   ngOnInit(): void {
     this.userService.getProfile().subscribe({
@@ -31,7 +39,11 @@ export class ProfileComponent implements OnInit {
         this.lastName = user.prezime
         this.phone = user.telefon
         this.email = user.email
+        this.userRole = user.uloga
         this.profileImageUrl = this.getImageUrl(user.profilnaSlika)
+        if (user.uloga === 'klijent_fizicko' || user.uloga === 'klijent_pravno') {
+          this.loadInvoices()
+        }
       },
       error: () => {
         this.message = 'Profil trenutno nije dostupan.'
@@ -105,6 +117,54 @@ export class ProfileComponent implements OnInit {
       },
       error: (error) => {
         this.message = error.error?.message ?? 'Otpremanje profilne slike nije uspelo.'
+        this.hasMessageError = true
+      }
+    })
+  }
+
+  loadInvoices() {
+    this.invoiceService.getClientInvoices().subscribe({
+      next: (invoices) => (this.invoices = invoices),
+      error: () => {
+        this.message = 'Narudžbine trenutno nisu dostupne.'
+        this.hasMessageError = true
+      }
+    })
+  }
+
+  setInvoiceSort(field: 'date' | 'printer' | 'amount') {
+    if (this.invoiceSortField === field) {
+      this.invoiceSortDirection = this.invoiceSortDirection === 1 ? -1 : 1
+      return
+    }
+
+    this.invoiceSortField = field
+    this.invoiceSortDirection = field === 'date' ? -1 : 1
+  }
+
+  getSortedInvoices() {
+    return [...this.invoices].sort((first, second) => {
+      if (this.invoiceSortField === 'date') {
+        return (new Date(first.createdAt).getTime() - new Date(second.createdAt).getTime()) * this.invoiceSortDirection
+      }
+
+      if (this.invoiceSortField === 'amount') {
+        return (first.ukupanIznos - second.ukupanIznos) * this.invoiceSortDirection
+      }
+
+      return first.stamparija.institucija.naziv.localeCompare(second.stamparija.institucija.naziv, 'sr') * this.invoiceSortDirection
+    })
+  }
+
+  getInvoiceSortIndicator(field: 'date' | 'printer' | 'amount') {
+    return this.invoiceSortField === field ? (this.invoiceSortDirection === 1 ? ' ↑' : ' ↓') : ''
+  }
+
+  cancelInvoice(invoice: Invoice) {
+    this.invoiceService.cancelInvoice(invoice._id).subscribe({
+      next: () => this.loadInvoices(),
+      error: (error) => {
+        this.message = error.error?.message ?? 'Otkazivanje narudžbine nije uspelo.'
         this.hasMessageError = true
       }
     })

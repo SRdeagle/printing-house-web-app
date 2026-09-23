@@ -41,6 +41,14 @@ form {
   margin-bottom: 24px;
 }
 
+.print-service-form {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid #d8dee6;
+  border-radius: 6px;
+}
+
 input,
 select,
 textarea {
@@ -96,6 +104,24 @@ textarea {
 
 .message.error-message {
   color: #b42318;
+}
+
+.tender-requested-items {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.tender-offer-item {
+  display: grid;
+  grid-template-columns: minmax(130px, 1fr) minmax(160px, 1fr) 110px;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.tender-offer-item input,
+.tender-offer-item select {
+  min-width: 0;
 }
 
 @media (max-width: 800px) {

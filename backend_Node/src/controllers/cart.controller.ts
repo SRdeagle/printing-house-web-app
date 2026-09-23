@@ -24,14 +24,16 @@ export class CartController {
     }
 
     try {
-      const product = await ProductModel.findOne({ _id: productId, aktivan: true })
+      const product = await ProductModel.findOne({ _id: productId, aktivan: true }).populate('stamparija', 'uloga status obrisan')
 
-      if (!product) {
+      const printer = product?.stamparija as any
+      if (!product || !printer || printer.uloga !== 'stampar' || printer.status !== 'active' || printer.obrisan) {
         res.status(404).json({ message: 'Proizvod nije pronađen.' })
         return
       }
 
-      if (!product.dostupneBoje.includes(color)) {
+      const availableColors = product.dostupneBoje.length > 0 ? product.dostupneBoje : ['Bela']
+      if (!availableColors.includes(color)) {
         res.status(400).json({ message: 'Izabrana boja nije dostupna.' })
         return
       }
@@ -57,7 +59,9 @@ export class CartController {
           item.tekstZaStampu === textForPrint &&
           item.slikaZaStampu === designImagePath
       )
-      const quantityInCart = existingItem ? existingItem.kolicina : 0
+      const quantityInCart = cart.stavke
+        .filter((item) => item.proizvod.toString() === product._id.toString())
+        .reduce((total, item) => total + item.kolicina, 0)
 
       if (quantityInCart + quantity > product.kolicinaNaLageru) {
         res.status(400).json({ message: 'Nema dovoljno proizvoda trenutno na stanju.' })
@@ -109,9 +113,13 @@ export class CartController {
         return
       }
 
-      const product = await ProductModel.findOne({ _id: item.proizvod, aktivan: true })
+      const product = await ProductModel.findOne({ _id: item.proizvod, aktivan: true }).populate('stamparija', 'uloga status obrisan')
+      const printer = product?.stamparija as any
+      const quantityForOtherVariants = cart.stavke
+        .filter((cartItem) => cartItem._id.toString() !== item._id.toString() && cartItem.proizvod.toString() === item.proizvod.toString())
+        .reduce((total, cartItem) => total + cartItem.kolicina, 0)
 
-      if (!product || quantity > product.kolicinaNaLageru) {
+      if (!product || !printer || printer.uloga !== 'stampar' || printer.status !== 'active' || printer.obrisan || quantityForOtherVariants + quantity > product.kolicinaNaLageru) {
         res.status(400).json({ message: 'Nema dovoljno proizvoda trenutno na stanju.' })
         return
       }

@@ -53,6 +53,8 @@ select {
   cursor: pointer;
 }
 
+.details-button { display: inline-block; padding: 7px 10px; border-radius: 4px; color: #ffffff; background: #216e39; text-decoration: none; }
+
 .error {
   color: #b42318;
 }

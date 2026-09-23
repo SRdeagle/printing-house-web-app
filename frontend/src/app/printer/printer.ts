@@ -7,7 +7,7 @@ import Category from '../models/category'
 import Product from '../models/product'
 import { CatalogService } from '../services/catalog.service'
 import { PrinterProductData, PrinterService } from '../services/printer.service'
-import Tender from '../models/tender'
+import Tender, { TenderItem } from '../models/tender'
 import { TenderService } from '../services/tender.service'
 
 @Component({
@@ -44,6 +44,8 @@ export class PrinterComponent implements OnInit {
   hasMessageError: boolean = false
   selectedCategory: string = ''
   product: PrinterProductData = new PrinterProductData()
+  newProductMainImage: File | null = null
+  newProductAdditionalImages: File[] = []
 
   ngOnInit(): void {
     this.loadInvoices()
@@ -95,8 +97,7 @@ export class PrinterComponent implements OnInit {
     })
   }
 
-  getMatchingProducts(tender: Tender) {
-    const item = tender.stavke[0]
+  getMatchingProducts(item: TenderItem) {
     return this.products.filter(
       (product) =>
         product.aktivan &&
@@ -123,16 +124,18 @@ export class PrinterComponent implements OnInit {
   }
 
   submitOffer(tender: Tender) {
-    const productId = this.offerProductIds[tender._id]
-    const amount = this.offerAmounts[tender._id]
+    const items = tender.stavke.map((item) => {
+      const key = `${tender._id}-${item._id}`
+      return { requestedItemId: item._id, productId: this.offerProductIds[key], amount: this.offerAmounts[key] }
+    })
 
-    if (!productId || !Number.isFinite(amount) || amount < 0) {
-      this.message = 'Izaberite proizvod i unesite iznos ponude.'
+    if (items.some((item) => !item.productId || !Number.isFinite(item.amount) || item.amount < 0)) {
+      this.message = 'Izaberite proizvod i unesite iznos za svaku traženu stavku.'
       this.hasMessageError = true
       return
     }
 
-    this.tenderService.submitOffer(tender._id, productId, amount).subscribe({
+    this.tenderService.submitOffer(tender._id, items).subscribe({
       next: () => {
         this.message = 'Ponuda je poslata.'
         this.hasMessageError = false
@@ -162,18 +165,20 @@ export class PrinterComponent implements OnInit {
     this.product.category = this.selectedCategory
     const colors = this.product.colors
 
-    if (!this.product.code || !this.product.name || !this.product.description || !this.product.category || !this.product.subcategory || colors.length === 0 || !this.product.printService.type) {
+    if (!this.product.code || !this.product.name || !this.product.description || !this.product.category || !this.product.subcategory || colors.length === 0 || !this.newProductMainImage || this.newProductAdditionalImages.length > 3 || this.product.printServices.some((service) => !service.type || service.price < 0 || service.maxWidth < 1 || service.maxHeight < 1)) {
       this.message = 'Unesite sve podatke proizvoda.'
       this.hasMessageError = true
       return
     }
 
-    this.printerService.createProduct(this.product).subscribe({
+    this.printerService.createProduct(this.product, this.newProductMainImage, this.newProductAdditionalImages).subscribe({
       next: () => {
         this.message = 'Proizvod je dodat.'
         this.hasMessageError = false
         this.product = new PrinterProductData()
         this.selectedCategory = ''
+        this.newProductMainImage = null
+        this.newProductAdditionalImages = []
         this.loadProducts()
       },
       error: () => {
@@ -181,6 +186,26 @@ export class PrinterComponent implements OnInit {
         this.hasMessageError = true
       }
     })
+  }
+
+  addPrintService() {
+    this.product.printServices.push({ type: '', price: 0, maxWidth: 1, maxHeight: 1 })
+  }
+
+  selectNewProductMainImage(event: Event) {
+    const input = event.target as HTMLInputElement
+    this.newProductMainImage = input.files?.[0] ?? null
+  }
+
+  selectNewProductAdditionalImages(event: Event) {
+    const input = event.target as HTMLInputElement
+    this.newProductAdditionalImages = Array.from(input.files ?? [])
+  }
+
+  removePrintService(index: number) {
+    if (this.product.printServices.length > 1) {
+      this.product.printServices.splice(index, 1)
+    }
   }
 
   deactivateProduct(product: Product) {

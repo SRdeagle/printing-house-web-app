@@ -3,9 +3,28 @@ import fs from 'fs/promises'
 import sharp from 'sharp'
 import { AuthRequest } from '../middleware/auth.middleware'
 import UserModel from '../models/korisnik'
+import CategoryModel from '../models/kategorija'
 import ProductModel from '../models/proizvod'
 
 export class ProductController {
+  private async hasDefinedCategories(products: Array<{ category: string; subcategory: string }>) {
+    const categoryNames = [...new Set(products.map((product) => product.category))]
+    const categories = await CategoryModel.find({ naziv: { $in: categoryNames } }).lean()
+
+    return products.every((product) =>
+      categories.some(
+        (category) =>
+          category.naziv === product.category &&
+          category.potkategorije.some((subcategory) => subcategory.naziv === product.subcategory)
+      )
+    )
+  }
+
+  private async getActivePrinterIds() {
+    const printers = await UserModel.find({ uloga: 'stampar', status: 'active', obrisan: false }).select('_id')
+    return printers.map((printer) => printer._id)
+  }
+
   private validateImportedProduct(product: any) {
     if (!product?.sifra?.trim() || !product?.naziv?.trim() || !product?.opis?.trim() || !product?.kategorija?.trim() || !product?.potkategorija?.trim() || !Number.isFinite(product?.jedinicnaCena) || product.jedinicnaCena < 0 || !Number.isInteger(product?.kolicinaNaLageru) || product.kolicinaNaLageru < 0 || !Array.isArray(product?.dostupneBoje) || product.dostupneBoje.length === 0 || !Array.isArray(product?.uslugeStampe) || product.uslugeStampe.length === 0) {
       return false
@@ -42,7 +61,7 @@ export class ProductController {
     }
   }
 
-  getProducts(req: Request, res: Response) {
+  async getProducts(req: Request, res: Response) {
     const category = req.query.category as string | undefined
     const subcategory = req.query.subcategory as string | undefined
     const search = req.query.search as string | undefined
@@ -77,11 +96,15 @@ export class ProductController {
           ? { naziv: -1 }
         : { naziv: 1 }
 
-    ProductModel.find(filter)
-      .select('-uslugeStampe')
-      .sort(sortOptions)
-      .then((products) => res.json(products))
-      .catch(() => res.status(500).json({ message: 'Greška pri učitavanju proizvoda.' }))
+    try {
+      const activePrinterIds = await this.getActivePrinterIds()
+      const products = await ProductModel.find({ ...filter, stamparija: { $in: activePrinterIds } })
+        .select('-uslugeStampe')
+        .sort(sortOptions)
+      res.json(products)
+    } catch (_error) {
+      res.status(500).json({ message: 'Greška pri učitavanju proizvoda.' })
+    }
   }
 
   async getPublicSummary(_req: Request, res: Response) {
@@ -90,6 +113,16 @@ export class ProductController {
         UserModel.countDocuments({ uloga: 'stampar', status: 'active', obrisan: false }),
         ProductModel.aggregate([
           { $match: { aktivan: true, kolicinaNaLageru: { $gt: 0 } } },
+          {
+            $lookup: {
+              from: 'korisnici',
+              localField: 'stamparija',
+              foreignField: '_id',
+              as: 'printer'
+            }
+          },
+          { $unwind: '$printer' },
+          { $match: { 'printer.uloga': 'stampar', 'printer.status': 'active', 'printer.obrisan': false } },
           {
             $lookup: {
               from: 'ocene',
@@ -114,17 +147,21 @@ export class ProductController {
     }
   }
 
-  getProduct(req: Request, res: Response) {
-    ProductModel.findOne({ _id: req.params.id, aktivan: true, kolicinaNaLageru: { $gt: 0 } })
-      .populate('stamparija', 'institucija.naziv institucija.adresa institucija.grad')
-      .then((product) => {
-        if (!product) {
-          return res.status(404).json({ message: 'Proizvod nije pronađen.' })
-        }
+  async getProduct(req: Request, res: Response) {
+    try {
+      const activePrinterIds = await this.getActivePrinterIds()
+      const product = await ProductModel.findOne({ _id: req.params.id, aktivan: true, kolicinaNaLageru: { $gt: 0 }, stamparija: { $in: activePrinterIds } })
+        .populate('stamparija', 'institucija.naziv institucija.adresa institucija.grad')
 
-        return res.json(product)
-      })
-      .catch(() => res.status(400).json({ message: 'Neispravan identifikator proizvoda.' }))
+      if (!product) {
+        res.status(404).json({ message: 'Proizvod nije pronađen.' })
+        return
+      }
+
+      res.json(product)
+    } catch (_error) {
+      res.status(400).json({ message: 'Neispravan identifikator proizvoda.' })
+    }
   }
 
   getPrinterProducts(req: AuthRequest, res: Response) {
@@ -135,14 +172,46 @@ export class ProductController {
   }
 
   async createProduct(req: AuthRequest, res: Response) {
-    const { code, name, description, category, subcategory, price, stock, colors, printService } = req.body
+    let productData: any = req.body
 
-    if (!code?.trim() || !name?.trim() || !description?.trim() || !category?.trim() || !subcategory?.trim() || !Number.isFinite(price) || price < 0 || !Number.isInteger(stock) || stock < 0 || !Array.isArray(colors) || colors.length === 0 || !printService?.type?.trim() || !Number.isFinite(printService.price) || printService.price < 0 || !Number.isFinite(printService.maxWidth) || printService.maxWidth < 1 || !Number.isFinite(printService.maxHeight) || printService.maxHeight < 1) {
+    if (typeof req.body.product === 'string') {
+      try {
+        productData = JSON.parse(req.body.product)
+      } catch (_error) {
+        res.status(400).json({ message: 'Podaci proizvoda nisu ispravni.' })
+        return
+      }
+    }
+
+    const { code, name, description, category, subcategory, price, stock, colors, printServices } = productData
+    const uploadedFiles = req.files as { [fieldName: string]: Express.Multer.File[] } | undefined
+    const mainImage = uploadedFiles?.mainImage?.[0]
+    const additionalImages = uploadedFiles?.additionalImages ?? []
+    const allImages = [...(mainImage ? [mainImage] : []), ...additionalImages]
+    const removeFiles = async () => Promise.all(allImages.map((file) => fs.unlink(file.path).catch(() => undefined)))
+
+    if (!code?.trim() || !name?.trim() || !description?.trim() || !category?.trim() || !subcategory?.trim() || !Number.isFinite(price) || price < 0 || !Number.isInteger(stock) || stock < 0 || !Array.isArray(colors) || colors.map((color: string) => color?.trim()).filter(Boolean).length === 0 || !Array.isArray(printServices) || printServices.length === 0 || printServices.some((service) => !service?.type?.trim() || !Number.isFinite(service.price) || service.price < 0 || !Number.isFinite(service.maxWidth) || service.maxWidth < 1 || !Number.isFinite(service.maxHeight) || service.maxHeight < 1) || !mainImage) {
+      await removeFiles()
       res.status(400).json({ message: 'Podaci proizvoda nisu ispravni.' })
       return
     }
 
     try {
+      if (!(await this.hasDefinedCategories([{ category: category.trim(), subcategory: subcategory.trim() }]))) {
+        await removeFiles()
+        res.status(400).json({ message: 'Izabrana kategorija ili potkategorija ne postoji.' })
+        return
+      }
+
+      for (const image of allImages) {
+        const metadata = await sharp(image.path).metadata()
+        if (!metadata.width || !metadata.height) {
+          await removeFiles()
+          res.status(400).json({ message: 'Jedan od fajlova nije ispravna slika.' })
+          return
+        }
+      }
+
       const product = await ProductModel.create({
         stamparija: req.user?.id,
         sifra: code.trim(),
@@ -153,20 +222,21 @@ export class ProductController {
         jedinicnaCena: price,
         kolicinaNaLageru: stock,
         dostupneBoje: colors.map((color: string) => color.trim()).filter(Boolean),
-        uslugeStampe: [
-          {
-            idUsluge: `service-${Date.now()}`,
-            tipStampe: printService.type.trim(),
-            dodatnaCenaPoKomadu: printService.price,
-            maxSirinaMm: printService.maxWidth,
-            maxVisinaMm: printService.maxHeight
-          }
-        ],
+        slikaUrl: `/uploads/products/${mainImage.filename}`,
+        dodatneSlike: additionalImages.map((image) => `/uploads/products/${image.filename}`),
+        uslugeStampe: printServices.map((service, index) => ({
+          idUsluge: `service-${Date.now()}-${index + 1}`,
+          tipStampe: service.type.trim(),
+          dodatnaCenaPoKomadu: service.price,
+          maxSirinaMm: service.maxWidth,
+          maxVisinaMm: service.maxHeight
+        })),
         aktivan: true
       })
 
       res.json(product)
     } catch (_error) {
+      await removeFiles()
       res.status(400).json({ message: 'Proizvod sa tom šifrom već postoji.' })
     }
   }
@@ -268,7 +338,7 @@ export class ProductController {
     }
   }
 
-  previewWarehouseImport(req: AuthRequest, res: Response) {
+  async previewWarehouseImport(req: AuthRequest, res: Response) {
     if (!req.file) {
       res.status(400).json({ message: 'Izaberite JSON fajl za uvoz.' })
       return
@@ -296,6 +366,11 @@ export class ProductController {
         return
       }
 
+      if (!(await this.hasDefinedCategories(normalizedProducts.map((product) => ({ category: product.kategorija, subcategory: product.potkategorija }))))) {
+        res.status(400).json({ message: 'JSON fajl sadrži kategoriju ili potkategoriju koja ne postoji.' })
+        return
+      }
+
       res.json({ printerName: importData.nazivStamparije ?? '', products: normalizedProducts })
     } catch (_error) {
       res.status(400).json({ message: 'JSON fajl nije ispravan.' })
@@ -316,6 +391,11 @@ export class ProductController {
 
       if (new Set(codes).size !== codes.length) {
         res.status(400).json({ message: 'Uvoz sadrži ponovljene šifre proizvoda.' })
+        return
+      }
+
+      if (!(await this.hasDefinedCategories(normalizedProducts.map((product) => ({ category: product.kategorija, subcategory: product.potkategorija }))))) {
+        res.status(400).json({ message: 'Uvoz sadrži kategoriju ili potkategoriju koja ne postoji.' })
         return
       }
 

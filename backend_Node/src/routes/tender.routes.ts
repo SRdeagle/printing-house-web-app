@@ -14,8 +14,6 @@ tenderRouter.route('/open').get(authenticate, requirePrinter, (req, res) => new 
 
 tenderRouter.route('/offer').post(authenticate, requirePrinter, (req, res) => new TenderController().submitOffer(req, res))
 
-tenderRouter.route('/select-offer').post(authenticate, requireLegalClient, (req, res) => new TenderController().selectOffer(req, res))
-
 tenderRouter.route('/:tenderId/report').get(authenticate, requireLegalClient, (req, res) => new TenderController().downloadOfferReport(req, res))
 
 export default tenderRouter

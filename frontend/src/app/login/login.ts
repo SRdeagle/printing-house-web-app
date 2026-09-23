@@ -2,6 +2,7 @@ import { Component, inject } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { Router, RouterLink } from '@angular/router'
 import { UserService } from '../services/user.service'
+import { TenderService } from '../services/tender.service'
 
 @Component({
   selector: 'app-login',
@@ -12,6 +13,7 @@ import { UserService } from '../services/user.service'
 export class LoginComponent {
   private userService = inject(UserService)
   private router = inject(Router)
+  private tenderService = inject(TenderService)
 
   username: string = ''
   password: string = ''
@@ -38,6 +40,14 @@ export class LoginComponent {
         localStorage.setItem('ulogovan', user.korisnickoIme)
         localStorage.setItem('ulogovaniKorisnik', JSON.stringify(user))
         localStorage.setItem('token', odgovor.token)
+        if (user.uloga === 'klijent_pravno') {
+          this.tenderService.getClientTenders().subscribe({
+            next: () => this.router.navigate(['/home']),
+            error: () => this.router.navigate(['/home'])
+          })
+          return
+        }
+
         this.router.navigate([user.uloga === 'stampar' ? '/printer' : '/home'])
       },
       error: () => {

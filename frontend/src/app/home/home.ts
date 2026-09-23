@@ -49,7 +49,7 @@ export class HomeComponent implements OnInit {
   }
 
   loadCatalog() {
-    this.catalogService.getCategories().subscribe({
+    this.catalogService.getAvailableCategories().subscribe({
       next: (data) => (this.categories = data),
       error: () => (this.error = 'Kategorije trenutno nisu dostupne.')
     })

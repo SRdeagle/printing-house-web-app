@@ -8,6 +8,7 @@ import InvoiceModel from '../models/faktura'
 import ProductModel from '../models/proizvod'
 import KorisnikModel from '../models/korisnik'
 import { sendEmail } from '../services/mail.service'
+import { PaymentService } from '../services/payment.service'
 
 export class InvoiceController {
   createInvoicePdfBuffer(invoice: any): Promise<Buffer> {
@@ -90,6 +91,16 @@ export class InvoiceController {
         }
       }
 
+      const totalAmount = cart.stavke.reduce(
+        (total, item) => total + (item.jedinicnaCena + (item.uslugaStampe?.dodatnaCenaPoKomadu ?? 0)) * item.kolicina,
+        0
+      )
+      const paymentResult = await new PaymentService().process(req.body.payment, totalAmount)
+      if (!paymentResult.successful) {
+        res.status(400).json({ message: paymentResult.message })
+        return
+      }
+
       const printerIds = [...new Set(cart.stavke.map((item) => item.stamparija.toString()))]
       const invoices = []
 
@@ -117,8 +128,8 @@ export class InvoiceController {
           stamparija: printerId,
           stavke: invoiceItems,
           ukupanIznos: totalAmount,
-          status: 'naruceno',
-          istorijaStatusa: [{ status: 'naruceno', promenio: req.user?.id }]
+          status: 'placeno',
+          istorijaStatusa: [{ status: 'naruceno', promenio: req.user?.id }, { status: 'placeno', promenio: req.user?.id }]
         })
         invoices.push(invoice)
       }
@@ -198,7 +209,7 @@ export class InvoiceController {
   async updateClientStatus(req: AuthRequest, res: Response) {
     const { invoiceId, status } = req.body
 
-    if (!invoiceId || (status !== 'placeno' && status !== 'primljeno')) {
+    if (!invoiceId || status !== 'primljeno') {
       res.status(400).json({ message: 'Status fakture nije ispravan.' })
       return
     }
@@ -212,8 +223,7 @@ export class InvoiceController {
       }
 
       const validTransition =
-        (invoice.status === 'naruceno' && status === 'placeno') ||
-        (invoice.status === 'isporuceno' && status === 'primljeno')
+        invoice.status === 'isporuceno' && status === 'primljeno'
 
       if (!validTransition) {
         res.status(400).json({ message: 'Promena statusa nije dozvoljena.' })

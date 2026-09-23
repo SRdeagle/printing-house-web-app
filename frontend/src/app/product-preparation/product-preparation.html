@@ -1,0 +1,37 @@
+<main class="preparation-page">
+  <section class="preparation-card">
+    @if (error) { <p class="error-message">{{ error }}</p> } @else {
+      <h1>Priprema proizvoda: {{ product.naziv }}</h1>
+      @if (displayImageUrl) {
+        <div class="product-preview">
+          <img [src]="displayImageUrl" alt="{{ product.naziv }}" />
+          @if (textForPrint.trim()) { <p class="print-text-preview">{{ textForPrint }}</p> }
+          @if (designPreviewUrl) { <img class="design-image-preview" [src]="designPreviewUrl" alt="Pregled dizajna za štampu" /> }
+        </div>
+      }
+      <form (ngSubmit)="addToCart()">
+        <label for="color">Boja</label>
+        <select id="color" name="color" [(ngModel)]="selectedColor">
+          @for (color of (product.dostupneBoje.length > 0 ? product.dostupneBoje : ['Bela']); track color) { <option [value]="color">{{ color }}</option> }
+        </select>
+        <label for="printService">Usluga štampe</label>
+        <select id="printService" name="printService" [(ngModel)]="selectedPrintServiceId">
+          @for (service of product.uslugeStampe; track service.idUsluge) { <option [value]="service.idUsluge">{{ service.tipStampe }}</option> }
+        </select>
+        <label for="quantity">Količina</label>
+        <input id="quantity" type="number" name="quantity" min="1" [max]="product.kolicinaNaLageru" [(ngModel)]="quantity" />
+        <label for="textForPrint">Tekst za štampu (opciono)</label>
+        <textarea id="textForPrint" name="textForPrint" [(ngModel)]="textForPrint" (ngModelChange)="changeTextForPrint()"></textarea>
+        <label for="design">Sličica za štampu (opciono)</label>
+        <input id="design" type="file" accept="image/jpeg,image/png,image/gif" (change)="selectDesignFile($event)" />
+        @if (selectedDesignFile) { <small>Izabran fajl: {{ selectedDesignFile.name }}. On zamenjuje tekst za štampu.</small> }
+        <div class="form-actions">
+          <button type="submit" [disabled]="product.uslugeStampe.length === 0">Dodaj u korpu</button>
+          <button type="button" class="secondary-button" (click)="resetCustomization()">Poništi</button>
+          <button type="button" class="secondary-button" (click)="goBack()">Nazad</button>
+        </div>
+      </form>
+      @if (message) { <p class="message" [class.error-message]="hasMessageError">{{ message }}</p> }
+    }
+  </section>
+</main>

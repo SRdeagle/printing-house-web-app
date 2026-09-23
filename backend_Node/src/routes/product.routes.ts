@@ -7,7 +7,12 @@ const productRouter = express.Router()
 
 productRouter.route('/').get((req, res) => new ProductController().getProducts(req, res))
 
-productRouter.route('/').post(authenticate, requirePrinter, (req, res) => new ProductController().createProduct(req, res))
+productRouter.route('/').post(
+  authenticate,
+  requirePrinter,
+  productImagesUpload.fields([{ name: 'mainImage', maxCount: 1 }, { name: 'additionalImages', maxCount: 3 }]),
+  (req, res) => new ProductController().createProduct(req, res)
+)
 
 productRouter.route('/public-summary').get((req, res) => new ProductController().getPublicSummary(req, res))
 

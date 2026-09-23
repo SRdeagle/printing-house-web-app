@@ -4,6 +4,12 @@ import { FormsModule } from '@angular/forms'
 import Invoice from '../models/invoice'
 import { InvoiceService } from '../services/invoice.service'
 import { RatingService } from '../services/rating.service'
+import { ActivatedRoute } from '@angular/router'
+
+interface ArchiveItem {
+  invoice: Invoice
+  item: Invoice['stavke'][number]
+}
 
 @Component({
   selector: 'app-invoices',
@@ -14,6 +20,7 @@ import { RatingService } from '../services/rating.service'
 export class InvoicesComponent implements OnInit {
   private invoiceService = inject(InvoiceService)
   private ratingService = inject(RatingService)
+  private route = inject(ActivatedRoute)
 
   invoices: Invoice[] = []
   error: string = ''
@@ -25,8 +32,10 @@ export class InvoicesComponent implements OnInit {
   ratedItemIds: Set<string> = new Set()
   sortField: 'date' | 'product' | 'quantity' | 'printer' | 'amount' = 'date'
   sortDirection: 1 | -1 = -1
+  archiveOnly: boolean = false
 
   ngOnInit(): void {
+    this.archiveOnly = this.route.snapshot.routeConfig?.path === 'archive'
     this.loadInvoices()
   }
 
@@ -44,10 +53,6 @@ export class InvoicesComponent implements OnInit {
       },
       error: () => (this.error = 'Fakture trenutno nisu dostupne.')
     })
-  }
-
-  payInvoice(invoice: Invoice) {
-    this.updateStatus(invoice, 'placeno')
   }
 
   cancelInvoice(invoice: Invoice) {
@@ -117,6 +122,23 @@ export class InvoicesComponent implements OnInit {
     })
   }
 
+  getSortedArchiveItems(): ArchiveItem[] {
+    const archiveItems = this.invoices
+      .filter((invoice) => invoice.status === 'isporuceno' || invoice.status === 'primljeno')
+      .flatMap((invoice) => invoice.stavke.map((item) => ({ invoice, item })))
+
+    return archiveItems.sort((first, second) => {
+      const firstValue = this.getArchiveSortValue(first)
+      const secondValue = this.getArchiveSortValue(second)
+
+      if (typeof firstValue === 'number' && typeof secondValue === 'number') {
+        return (firstValue - secondValue) * this.sortDirection
+      }
+
+      return String(firstValue).localeCompare(String(secondValue), 'sr') * this.sortDirection
+    })
+  }
+
   getSortIndicator(field: 'date' | 'product' | 'quantity' | 'printer' | 'amount') {
     if (this.sortField !== field) {
       return ''
@@ -147,6 +169,26 @@ export class InvoicesComponent implements OnInit {
     }
 
     return invoice.stamparija.institucija.naziv
+  }
+
+  private getArchiveSortValue(archiveItem: ArchiveItem): string | number {
+    if (this.sortField === 'date') {
+      return new Date(archiveItem.invoice.createdAt).getTime()
+    }
+
+    if (this.sortField === 'product') {
+      return archiveItem.item.nazivProizvoda
+    }
+
+    if (this.sortField === 'quantity') {
+      return archiveItem.item.kolicina
+    }
+
+    if (this.sortField === 'amount') {
+      return archiveItem.item.ukupanIznos
+    }
+
+    return archiveItem.invoice.stamparija.institucija.naziv
   }
 
   getStatusLabel(status: string) {

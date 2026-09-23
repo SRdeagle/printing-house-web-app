@@ -11,22 +11,32 @@
       <p>Trenutno nema otvorenih javnih nabavki.</p>
     } @else {
       <table>
-        <thead><tr><th>Identifikator</th><th>Proizvod</th><th>Količina</th><th>Rok</th><th>Ponuda</th></tr></thead>
+        <thead><tr><th>Identifikator</th><th>Tražene stavke</th><th>Rok</th><th>Ponuda</th></tr></thead>
         <tbody>
           @for (tender of openTenders; track tender._id) {
             <tr>
               <td>{{ tender.identifikator }}</td>
-              <td>{{ tender.stavke[0].naziv }}</td>
-              <td>{{ tender.stavke[0].kolicina }}</td>
+              <td>
+                <ul class="tender-requested-items">
+                  @for (item of tender.stavke; track item._id) {
+                    <li>{{ item.naziv }} — {{ item.kolicina }} kom, {{ item.tipStampe }}</li>
+                  }
+                </ul>
+              </td>
               <td>{{ tender.zatvaraSe }}</td>
               <td>
-                <select name="offerProduct-{{ tender._id }}" [(ngModel)]="offerProductIds[tender._id]">
-                  <option value="">Izaberite proizvod</option>
-                  @for (product of getMatchingProducts(tender); track product._id) {
-                    <option [value]="product._id">{{ product.naziv }}</option>
-                  }
-                </select>
-                <input type="number" min="0" name="offerAmount-{{ tender._id }}" [(ngModel)]="offerAmounts[tender._id]" placeholder="Iznos RSD" />
+                @for (item of tender.stavke; track item._id) {
+                  <div class="tender-offer-item">
+                    <strong>{{ item.naziv }}</strong>
+                    <select name="offerProduct-{{ tender._id }}-{{ item._id }}" [(ngModel)]="offerProductIds[tender._id + '-' + item._id]">
+                      <option value="">Izaberite proizvod</option>
+                      @for (product of getMatchingProducts(item); track product._id) {
+                        <option [value]="product._id">{{ product.naziv }}</option>
+                      }
+                    </select>
+                    <input type="number" min="0" name="offerAmount-{{ tender._id }}-{{ item._id }}" [(ngModel)]="offerAmounts[tender._id + '-' + item._id]" placeholder="Iznos RSD" />
+                  </div>
+                }
                 <button type="button" (click)="submitOffer(tender)">Pošalji ponudu</button>
               </td>
             </tr>
@@ -109,18 +119,27 @@
       <label for="colors">Boje, razdvojene zarezom</label>
       <input id="colors" type="text" name="colors" [ngModel]="product.colors.join(', ')" (ngModelChange)="changeColors($event)" />
 
-      <h3>Usluga štampe</h3>
-      <label for="printType">Tip štampe</label>
-      <input id="printType" type="text" name="printType" [(ngModel)]="product.printService.type" />
+      <label for="newProductMainImage">Glavna slika proizvoda</label>
+      <input id="newProductMainImage" type="file" accept="image/jpeg,image/png,image/gif" (change)="selectNewProductMainImage($event)" />
+      <label for="newProductAdditionalImages">Dodatne slike proizvoda (najviše 3)</label>
+      <input id="newProductAdditionalImages" type="file" accept="image/jpeg,image/png,image/gif" multiple (change)="selectNewProductAdditionalImages($event)" />
 
-      <label for="printPrice">Dodatna cena po komadu (RSD)</label>
-      <input id="printPrice" type="number" name="printPrice" min="0" [(ngModel)]="product.printService.price" />
-
-      <label for="maxWidth">Maksimalna širina (mm)</label>
-      <input id="maxWidth" type="number" name="maxWidth" min="1" [(ngModel)]="product.printService.maxWidth" />
-
-      <label for="maxHeight">Maksimalna visina (mm)</label>
-      <input id="maxHeight" type="number" name="maxHeight" min="1" [(ngModel)]="product.printService.maxHeight" />
+      <h3>Usluge štampe</h3>
+      @for (service of product.printServices; track $index) {
+        <fieldset class="print-service-form">
+          <legend>Usluga {{ $index + 1 }}</legend>
+          <label for="printType-{{ $index }}">Tip štampe</label>
+          <input id="printType-{{ $index }}" type="text" name="printType-{{ $index }}" [(ngModel)]="service.type" />
+          <label for="printPrice-{{ $index }}">Dodatna cena po komadu (RSD)</label>
+          <input id="printPrice-{{ $index }}" type="number" name="printPrice-{{ $index }}" min="0" [(ngModel)]="service.price" />
+          <label for="maxWidth-{{ $index }}">Maksimalna širina (mm)</label>
+          <input id="maxWidth-{{ $index }}" type="number" name="maxWidth-{{ $index }}" min="1" [(ngModel)]="service.maxWidth" />
+          <label for="maxHeight-{{ $index }}">Maksimalna visina (mm)</label>
+          <input id="maxHeight-{{ $index }}" type="number" name="maxHeight-{{ $index }}" min="1" [(ngModel)]="service.maxHeight" />
+          @if (product.printServices.length > 1) { <button type="button" class="deactivate" (click)="removePrintService($index)">Ukloni uslugu</button> }
+        </fieldset>
+      }
+      <button type="button" (click)="addPrintService()">Dodaj uslugu štampe</button>
 
       <button type="submit">Dodaj proizvod</button>
     </form>

@@ -64,6 +64,7 @@
           <th>Kategorija</th>
           <th>Cena</th>
           <th>Na lageru</th>
+          <th></th>
         </tr>
       </thead>
       <tbody>
@@ -73,6 +74,7 @@
             <td>{{ product.kategorija }} / {{ product.potkategorija }}</td>
             <td>{{ product.jedinicnaCena }} RSD</td>
             <td>{{ product.kolicinaNaLageru }}</td>
+            <td><a class="details-button" [routerLink]="['/product', product._id]">Detalji</a></td>
           </tr>
         }
       </tbody>

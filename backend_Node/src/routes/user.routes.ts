@@ -5,7 +5,7 @@ import { profileImageUpload } from '../middleware/upload.middleware'
 
 const userRouter = express.Router()
 
-userRouter.route('/register').post((req, res) => new UserController().register(req, res))
+userRouter.route('/register').post(profileImageUpload.single('profileImage'), (req, res) => new UserController().register(req, res))
 
 userRouter.route('/login').post((req, res) => new UserController().login(req, res))
 

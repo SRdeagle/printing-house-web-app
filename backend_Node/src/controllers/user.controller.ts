@@ -35,38 +35,80 @@ export class UserController {
     const email = req.body.email?.trim().toLowerCase()
     const role = req.body.role ?? 'klijent_fizicko'
     const requiresInstitution = role === 'klijent_pravno' || role === 'stampar'
+    let submittedInstitution: any = req.body.institution
+
+    if (typeof submittedInstitution === 'string') {
+      try {
+        submittedInstitution = JSON.parse(submittedInstitution)
+      } catch (_error) {
+        submittedInstitution = undefined
+      }
+    }
+
     const institution = {
-      naziv: req.body.institution?.name?.trim(),
-      adresa: req.body.institution?.address?.trim(),
-      grad: req.body.institution?.city?.trim(),
-      maticniBroj: req.body.institution?.registrationNumber?.trim(),
-      pib: req.body.institution?.taxNumber?.trim()
+      naziv: submittedInstitution?.name?.trim(),
+      adresa: submittedInstitution?.address?.trim(),
+      grad: submittedInstitution?.city?.trim(),
+      maticniBroj: submittedInstitution?.registrationNumber?.trim(),
+      pib: submittedInstitution?.taxNumber?.trim()
+    }
+
+    const removeUploadedImage = async () => {
+      if (req.file) {
+        await fs.unlink(req.file.path).catch(() => undefined)
+      }
     }
 
     if (!['klijent_fizicko', 'klijent_pravno', 'stampar'].includes(role)) {
+      await removeUploadedImage()
       res.json({ message: 'Izabrana uloga nije ispravna.' })
       return
     }
 
     if (!username || !password || !ime || !prezime || !telefon || !email || (requiresInstitution && (!institution.naziv || !institution.adresa || !institution.grad || !institution.maticniBroj || !institution.pib))) {
+      await removeUploadedImage()
       res.json({ message: 'Niste uneli sve podatke.' })
       return
     }
 
     const lozinkaIspravna = this.isValidPassword(password)
     if (!lozinkaIspravna) {
+      await removeUploadedImage()
       res.json({ message: 'Lozinka ne ispunjava zadati format.' })
       return
     }
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      await removeUploadedImage()
       res.json({ message: 'E-mail adresa nije ispravna.' })
       return
     }
 
-    if (requiresInstitution && (!/^\d{8}$/.test(institution.maticniBroj!) || !/^\d{9}$/.test(institution.pib!))) {
-      res.json({ message: 'Matični broj mora imati 8, a PIB 9 cifara.' })
+    if (requiresInstitution && (!/^\d{8}$/.test(institution.maticniBroj!) || !/^[1-9]\d{8}$/.test(institution.pib!))) {
+      await removeUploadedImage()
+      res.json({ message: 'Matični broj mora imati 8 cifara, a PIB 9 cifara i ne sme početi nulom.' })
       return
+    }
+
+    let profileImage = '/uploads/profiles/default_profile_image.jpg'
+    if (req.file) {
+      try {
+        const metadata = await sharp(req.file.path).metadata()
+        const width = metadata.width ?? 0
+        const height = metadata.height ?? 0
+
+        if (width < 100 || width > 250 || height < 100 || height > 250) {
+          await removeUploadedImage()
+          res.json({ message: 'Profilna slika mora biti između 100×100 i 250×250 piksela.' })
+          return
+        }
+
+        profileImage = `/uploads/profiles/${req.file.filename}`
+      } catch (_error) {
+        await removeUploadedImage()
+        res.json({ message: 'Profilna slika nije ispravna.' })
+        return
+      }
     }
 
     try {
@@ -83,21 +125,25 @@ export class UserController {
       const otherUsers = existingUsers.filter((user) => !rejectedApplication || user._id.toString() !== rejectedApplication._id.toString())
 
       if (otherUsers.some((user) => user.korisnickoIme === username)) {
+        await removeUploadedImage()
         res.json({ message: 'Korisničko ime već postoji.' })
         return
       }
 
       if (otherUsers.some((user) => user.email === email)) {
+        await removeUploadedImage()
         res.json({ message: 'E-mail adresa već postoji.' })
         return
       }
 
       if (requiresInstitution && otherUsers.some((user) => user.institucija?.maticniBroj === institution.maticniBroj)) {
+        await removeUploadedImage()
         res.json({ message: 'Matični broj institucije već postoji.' })
         return
       }
 
       if (requiresInstitution && otherUsers.some((user) => user.institucija?.pib === institution.pib)) {
+        await removeUploadedImage()
         res.json({ message: 'PIB institucije već postoji.' })
         return
       }
@@ -115,6 +161,7 @@ export class UserController {
             uloga: role,
             status: 'pending',
             institucija: requiresInstitution ? institution : undefined,
+            profilnaSlika: profileImage,
             obrisan: false
           }
         })
@@ -132,11 +179,13 @@ export class UserController {
         email,
         uloga: role,
         status: 'pending',
-        institucija: requiresInstitution ? institution : undefined
+        institucija: requiresInstitution ? institution : undefined,
+        profilnaSlika: profileImage
       })
 
       res.json({ message: 'Zahtev za registraciju je uspešno poslat administratoru.' })
     } catch (err) {
+      await removeUploadedImage()
       console.log(err)
       res.json({ message: 'Greška pri registraciji.' })
     }

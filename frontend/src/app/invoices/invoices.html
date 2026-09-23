@@ -1,11 +1,63 @@
 <main class="invoices-page">
   <section class="invoices-card">
-    <h1>Moje fakture</h1>
+    <h1>{{ archiveOnly ? 'Arhiva proizvoda' : 'Moje fakture' }}</h1>
 
     @if (error) {
       <p class="error">{{ error }}</p>
     } @else if (invoices.length === 0) {
       <p>Još nemate kreiranih faktura.</p>
+    } @else if (archiveOnly) {
+      <table>
+        <thead>
+          <tr>
+            <th><button type="button" class="sort-button" (click)="setSort('date')">Datum{{ getSortIndicator('date') }}</button></th>
+            <th><button type="button" class="sort-button" (click)="setSort('product')">Proizvod{{ getSortIndicator('product') }}</button></th>
+            <th><button type="button" class="sort-button" (click)="setSort('quantity')">Količina{{ getSortIndicator('quantity') }}</button></th>
+            <th><button type="button" class="sort-button" (click)="setSort('printer')">Štamparija{{ getSortIndicator('printer') }}</button></th>
+            <th><button type="button" class="sort-button" (click)="setSort('amount')">Iznos{{ getSortIndicator('amount') }}</button></th>
+            <th>Status</th>
+            <th>Akcija</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (archiveItem of getSortedArchiveItems(); track archiveItem.invoice._id + '-' + archiveItem.item._id) {
+            <tr>
+              <td>{{ archiveItem.invoice.createdAt | date: 'dd.MM.yyyy. HH:mm' }}</td>
+              <td>
+                <strong>{{ archiveItem.item.nazivProizvoda }}</strong>
+                @if (archiveItem.item.tekstZaStampu) { <p><span>Tekst za štampu:</span> {{ archiveItem.item.tekstZaStampu }}</p> }
+                @if (archiveItem.item.slikaZaStampu) { <a [href]="'http://localhost:4000' + archiveItem.item.slikaZaStampu" target="_blank">Pregledaj priloženi dizajn</a> }
+              </td>
+              <td>{{ archiveItem.item.kolicina }}</td>
+              <td>{{ archiveItem.invoice.stamparija.institucija.naziv || 'Nije dostupno' }}</td>
+              <td>{{ archiveItem.item.ukupanIznos }} RSD</td>
+              <td><span class="status-badge" [class]="'status-badge status-' + archiveItem.invoice.status">{{ getStatusLabel(archiveItem.invoice.status) }}</span></td>
+              <td class="actions-cell">
+                <div class="invoice-actions">
+                  @if (archiveItem.invoice.status === 'isporuceno') {
+                    <button type="button" (click)="confirmReceipt(archiveItem.invoice)">Potvrdi prijem</button>
+                  } @else if (isItemRated(archiveItem.item._id)) {
+                    <span class="rated-label">Ocenjeno</span>
+                  } @else {
+                    <button type="button" (click)="selectItemForRating(archiveItem.invoice, archiveItem.item._id, archiveItem.item.proizvod)">Oceni</button>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      @if (selectedInvoice) {
+        <h2>Oceni proizvod</h2>
+        <form (ngSubmit)="createRating()">
+          <label for="vote">Ocena</label>
+          <select id="vote" name="vote" [(ngModel)]="vote"><option value="like">Like</option><option value="dislike">Dislike</option></select>
+          <label for="comment">Komentar</label>
+          <textarea id="comment" name="comment" [(ngModel)]="comment"></textarea>
+          <button type="submit">Sačuvaj ocenu</button>
+        </form>
+      }
     } @else {
       <table>
         <thead>
@@ -54,7 +106,6 @@
                   <button type="button" class="pdf-button" (click)="downloadInvoicePdf(invoice)">Preuzmi PDF</button>
                 @if (invoice.status === 'naruceno') {
                   <div class="action-row">
-                    <button type="button" (click)="payInvoice(invoice)">Plati</button>
                     <button type="button" class="cancel-button" (click)="cancelInvoice(invoice)">Otkaži</button>
                   </div>
                 } @else if (invoice.status === 'isporuceno') {

@@ -14,8 +14,8 @@ export class InvoiceService {
     return this.http.get<Invoice[]>(this.uri, { headers: this.getAuthHeaders() })
   }
 
-  createFromCart() {
-    return this.http.post<Invoice[]>(`${this.uri}/create-from-cart`, {}, { headers: this.getAuthHeaders() })
+  createFromCart(payment: { cardType: string; cardNumber: string; cvc: string; expiry: string }) {
+    return this.http.post<Invoice[]>(`${this.uri}/create-from-cart`, { payment }, { headers: this.getAuthHeaders() })
   }
 
   getPrinterInvoices() {

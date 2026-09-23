@@ -27,6 +27,10 @@ export class CartComponent implements OnInit {
   cart: Cart = new Cart()
   error: string = ''
   creatingInvoice: boolean = false
+  cardType: string = 'visa'
+  cardNumber: string = ''
+  cvc: string = ''
+  expiry: string = ''
 
   get isLegalClient() {
     const storedUser = localStorage.getItem('ulogovaniKorisnik')
@@ -85,10 +89,15 @@ export class CartComponent implements OnInit {
       return
     }
 
-    this.invoiceService.createFromCart().subscribe({
+    this.invoiceService.createFromCart({
+      cardType: this.cardType,
+      cardNumber: this.cardNumber,
+      cvc: this.cvc,
+      expiry: this.expiry
+    }).subscribe({
       next: () => this.router.navigate(['/invoices']),
-      error: () => {
-        this.error = 'Kreiranje fakture nije uspelo.'
+      error: (error) => {
+        this.error = error.error?.message ?? 'Plaćanje i kreiranje fakture nisu uspeli.'
         this.creatingInvoice = false
       }
     })

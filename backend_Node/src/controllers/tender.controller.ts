@@ -28,15 +28,17 @@ export class TenderController {
   private async notifyPrintersAboutTender(tender: any) {
     try {
       const printers = await KorisnikModel.find({ uloga: 'stampar', status: 'active', obrisan: false }).select('email')
-      const requestedItem = tender.stavke[0]
       const deadline = tender.zatvaraSe.toLocaleString('sr-RS')
+      const requestedItems = tender.stavke
+        .map((item: any) => `- ${item.naziv}, ${item.kolicina} kom, ${item.tipStampe}`)
+        .join('\n')
 
       await Promise.all(
         printers.map((printer) =>
           sendEmail({
             to: printer.email,
             subject: `Printing House - otvorena javna nabavka ${tender.identifikator}`,
-            text: `Otvorena je javna nabavka za: ${requestedItem.naziv}.\nKoličina: ${requestedItem.kolicina}.\nTip štampe: ${requestedItem.tipStampe}.\nRok za ponudu: ${deadline}.\nPrijavite se u sistem da pošaljete ponudu.`
+            text: `Otvorena je javna nabavka sa sledećim stavkama:\n${requestedItems}\n\nRok za ponudu: ${deadline}.\nPrijavite se u sistem da pošaljete jednu ukupnu ponudu za sve stavke.`
           })
         )
       )
@@ -50,20 +52,40 @@ export class TenderController {
       return tender
     }
 
-    const requestedItem = tender.stavke[0]
-    const validOffers: Array<{ offer: any; product: any; printService: any }> = []
+    const validOffers: Array<{ offer: any; items: Array<{ requestedItem: any; offerItem: any; product: any; printService: any }> }> = []
 
     for (const offer of tender.ponude) {
-      const offerItem = offer.stavke[0]
-      const product = offerItem ? await ProductModel.findOne({ _id: offerItem.proizvod, aktivan: true }) : null
-      const printService = product?.uslugeStampe.find((service) => matchesText(service.tipStampe, requestedItem.tipStampe))
+      const offerItemsByRequestedId = new Map<string, any>(offer.stavke.map((item: any) => [item.trazenaStavka.toString(), item]))
+      const stockByProduct = new Map<string, number>()
+      const items: Array<{ requestedItem: any; offerItem: any; product: any; printService: any }> = []
+      let isValid = offerItemsByRequestedId.size === tender.stavke.length
 
-      if (!offerItem || !product || !printService || product.kolicinaNaLageru < offerItem.kolicina) {
+      for (const requestedItem of tender.stavke) {
+        const offerItem = offerItemsByRequestedId.get(requestedItem._id.toString())
+        const product = offerItem ? await ProductModel.findOne({ _id: offerItem.proizvod, aktivan: true }) : null
+        const printService = product?.uslugeStampe.find((service) => matchesText(service.tipStampe, requestedItem.tipStampe))
+        const requiredQuantity = offerItem?.kolicina ?? 0
+
+        if (!offerItem || !product || !printService || requiredQuantity !== requestedItem.kolicina) {
+          isValid = false
+          break
+        }
+
+        stockByProduct.set(product._id.toString(), (stockByProduct.get(product._id.toString()) ?? 0) + requiredQuantity)
+        items.push({ requestedItem, offerItem, product, printService })
+      }
+
+      if (isValid && items.some((item) => (stockByProduct.get(item.product._id.toString()) ?? 0) > item.product.kolicinaNaLageru)) {
+        isValid = false
+      }
+
+      if (!isValid) {
         offer.validna = false
         continue
       }
 
-      validOffers.push({ offer, product, printService })
+      offer.validna = true
+      validOffers.push({ offer, items })
     }
 
     if (validOffers.length === 0) {
@@ -74,32 +96,40 @@ export class TenderController {
 
     validOffers.sort((first, second) => first.offer.ukupanIznos - second.offer.ukupanIznos)
     const winner = validOffers[0]
+    const invoiceItems = winner.items.map(({ requestedItem, offerItem, product, printService }) => ({
+      proizvod: product._id,
+      nazivProizvoda: product.naziv,
+      boja: requestedItem.boja,
+      uslugaStampe: {
+        idUsluge: printService.idUsluge,
+        tipStampe: printService.tipStampe,
+        dodatnaCenaPoKomadu: printService.dodatnaCenaPoKomadu
+      },
+      kolicina: offerItem.kolicina,
+      jedinicnaCena: product.jedinicnaCena,
+      ukupanIznos: offerItem.iznos,
+      tekstZaStampu: requestedItem.tekstZaStampu,
+      slikaZaStampu: requestedItem.slikaZaStampu
+    }))
+
     const invoice = await InvoiceModel.create({
       brojFakture: `JN-${Date.now()}`,
       klijent: tender.klijent,
       stamparija: winner.offer.stamparija,
-      stavke: [{
-        proizvod: winner.product._id,
-        nazivProizvoda: winner.product.naziv,
-        boja: requestedItem.boja,
-        uslugaStampe: {
-          idUsluge: winner.printService.idUsluge,
-          tipStampe: winner.printService.tipStampe,
-          dodatnaCenaPoKomadu: winner.printService.dodatnaCenaPoKomadu
-        },
-        kolicina: winner.offer.stavke[0].kolicina,
-        jedinicnaCena: winner.product.jedinicnaCena,
-        ukupanIznos: winner.offer.ukupanIznos,
-        tekstZaStampu: requestedItem.tekstZaStampu,
-        slikaZaStampu: requestedItem.slikaZaStampu
-      }],
+      stavke: invoiceItems,
       ukupanIznos: winner.offer.ukupanIznos,
       status: 'u_stampi',
       istorijaStatusa: [{ status: 'u_stampi', promenio: tender.klijent }],
       javnaNabavka: tender._id
     })
 
-    await ProductModel.updateOne({ _id: winner.product._id }, { $inc: { kolicinaNaLageru: -winner.offer.stavke[0].kolicina } })
+    const quantitiesByProduct = new Map<string, number>()
+    for (const item of winner.items) {
+      quantitiesByProduct.set(item.product._id.toString(), (quantitiesByProduct.get(item.product._id.toString()) ?? 0) + item.offerItem.kolicina)
+    }
+    for (const [productId, quantity] of quantitiesByProduct) {
+      await ProductModel.updateOne({ _id: productId }, { $inc: { kolicinaNaLageru: -quantity } })
+    }
     tender.status = 'zavrsena'
     tender.pobednickaPonuda = winner.offer._id
     tender.faktura = invoice._id
@@ -136,9 +166,9 @@ export class TenderController {
   }
 
   async createTender(req: AuthRequest, res: Response) {
-    const { item } = req.body
+    const { items } = req.body
 
-    if (!item?.name?.trim() || !item?.category?.trim() || !item?.subcategory?.trim() || !item?.printType?.trim() || !Number.isInteger(item?.quantity) || item.quantity < 1) {
+    if (!Array.isArray(items) || items.length === 0 || items.some((item) => !item?.name?.trim() || !item?.category?.trim() || !item?.subcategory?.trim() || !item?.printType?.trim() || !Number.isInteger(item?.quantity) || item.quantity < 1)) {
       res.status(400).json({ message: 'Podaci javne nabavke nisu ispravni.' })
       return
     }
@@ -147,17 +177,15 @@ export class TenderController {
       const tender = await TenderModel.create({
         identifikator: `JN-${Date.now()}`,
         klijent: req.user?.id,
-        stavke: [
-          {
-            naziv: item.name.trim(),
-            kategorija: item.category.trim(),
-            potkategorija: item.subcategory.trim(),
-            boja: item.color?.trim() || 'Bela',
-            tipStampe: item.printType.trim(),
-            kolicina: item.quantity,
-            tekstZaStampu: item.textForPrint?.trim() || ''
-          }
-        ],
+        stavke: items.map((item) => ({
+          naziv: item.name.trim(),
+          kategorija: item.category.trim(),
+          potkategorija: item.subcategory.trim(),
+          boja: item.color?.trim() || 'Bela',
+          tipStampe: item.printType.trim(),
+          kolicina: item.quantity,
+          tekstZaStampu: item.textForPrint?.trim() || ''
+        })),
         zatvaraSe: new Date(Date.now() + 10 * 60 * 1000),
         status: 'otvorena'
       })
@@ -178,7 +206,7 @@ export class TenderController {
         return
       }
 
-      const tenders: any[] = []
+      const tenderItems: any[] = []
       for (const item of cart.stavke) {
         const product = await ProductModel.findOne({ _id: item.proizvod, aktivan: true })
         if (!product || !item.uslugaStampe || item.kolicina > product.kolicinaNaLageru) {
@@ -186,30 +214,30 @@ export class TenderController {
           return
         }
 
-        const tenderIndex: number = tenders.length + 1
-        const tender: any = await TenderModel.create({
-          identifikator: `JN-${Date.now()}-${tenderIndex}`,
-          klijent: req.user?.id,
-          stavke: [{
-            naziv: item.nazivProizvoda,
-            kategorija: product.kategorija,
-            potkategorija: product.potkategorija,
-            boja: item.boja,
-            tipStampe: item.uslugaStampe.tipStampe,
-            kolicina: item.kolicina,
-            tekstZaStampu: item.tekstZaStampu,
-            slikaZaStampu: item.slikaZaStampu
-          }],
-          zatvaraSe: new Date(Date.now() + 10 * 60 * 1000),
-          status: 'otvorena'
+        tenderItems.push({
+          naziv: item.nazivProizvoda,
+          kategorija: product.kategorija,
+          potkategorija: product.potkategorija,
+          boja: item.boja,
+          tipStampe: item.uslugaStampe.tipStampe,
+          kolicina: item.kolicina,
+          tekstZaStampu: item.tekstZaStampu,
+          slikaZaStampu: item.slikaZaStampu
         })
-        tenders.push(tender)
       }
+
+      const tender = await TenderModel.create({
+        identifikator: `JN-${Date.now()}`,
+        klijent: req.user?.id,
+        stavke: tenderItems,
+        zatvaraSe: new Date(Date.now() + 10 * 60 * 1000),
+        status: 'otvorena'
+      })
 
       cart.stavke.splice(0, cart.stavke.length)
       await cart.save()
-      await Promise.all(tenders.map((tender) => this.notifyPrintersAboutTender(tender)))
-      res.json({ message: `Kreirano javnih nabavki: ${tenders.length}.`, tenders })
+      await this.notifyPrintersAboutTender(tender)
+      res.json({ message: 'Javna nabavka je kreirana.', tender })
     } catch (_error) {
       res.status(400).json({ message: 'Kreiranje javnih nabavki iz korpe nije uspelo.' })
     }
@@ -238,9 +266,9 @@ export class TenderController {
   }
 
   async submitOffer(req: AuthRequest, res: Response) {
-    const { tenderId, productId, amount } = req.body
+    const { tenderId, items } = req.body
 
-    if (!tenderId || !productId || !Number.isFinite(amount) || amount < 0) {
+    if (!tenderId || !Array.isArray(items) || items.length === 0 || items.some((item) => !item?.requestedItemId || !item?.productId || !Number.isFinite(item?.amount) || item.amount < 0)) {
       res.status(400).json({ message: 'Podaci ponude nisu ispravni.' })
       return
     }
@@ -253,19 +281,43 @@ export class TenderController {
         return
       }
 
-      const requestedItem = tender.stavke[0]
-      const product = await ProductModel.findOne({ _id: productId, stamparija: req.user?.id, aktivan: true })
-      const matchingService = product?.uslugeStampe.find((service) => matchesText(service.tipStampe, requestedItem.tipStampe))
+      const submittedItems = new Map(items.map((item) => [item.requestedItemId, item]))
+      const stockByProduct = new Map<string, number>()
+      const offerItems: any[] = []
 
-      if (!product || !matchesText(product.kategorija, requestedItem.kategorija) || !matchesText(product.potkategorija, requestedItem.potkategorija) || product.kolicinaNaLageru < requestedItem.kolicina || !matchingService) {
-        res.status(400).json({ message: 'Izabrani proizvod ne odgovara uslovima javne nabavke.' })
+      if (submittedItems.size !== tender.stavke.length) {
+        res.status(400).json({ message: 'Ponuda mora sadržati proizvod za svaku traženu stavku.' })
         return
       }
 
+      for (const requestedItem of tender.stavke) {
+        const submittedItem = submittedItems.get(requestedItem._id.toString())
+        const product = submittedItem ? await ProductModel.findOne({ _id: submittedItem.productId, stamparija: req.user?.id, aktivan: true }) : null
+        const matchingService = product?.uslugeStampe.find((service) => matchesText(service.tipStampe, requestedItem.tipStampe))
+
+        if (!submittedItem || !product || !matchesText(product.kategorija, requestedItem.kategorija) || !matchesText(product.potkategorija, requestedItem.potkategorija) || !matchingService) {
+          res.status(400).json({ message: 'Izabrani proizvodi ne odgovaraju svim uslovima javne nabavke.' })
+          return
+        }
+
+        stockByProduct.set(product._id.toString(), (stockByProduct.get(product._id.toString()) ?? 0) + requestedItem.kolicina)
+        offerItems.push({ trazenaStavka: requestedItem._id, proizvod: product._id, kolicina: requestedItem.kolicina, iznos: submittedItem.amount })
+      }
+
+      for (const offerItem of offerItems) {
+        const product = await ProductModel.findById(offerItem.proizvod)
+        if (!product || (stockByProduct.get(product._id.toString()) ?? 0) > product.kolicinaNaLageru) {
+          res.status(400).json({ message: 'Za izabrane proizvode nema dovoljno količine na lageru.' })
+          return
+        }
+      }
+
+      const totalAmount = offerItems.reduce((total, item) => total + item.iznos, 0)
+
       tender.ponude.push({
         stamparija: req.user?.id,
-        stavke: [{ trazenaStavka: requestedItem._id, proizvod: product._id, kolicina: requestedItem.kolicina, iznos: amount }],
-        ukupanIznos: amount
+        stavke: offerItems,
+        ukupanIznos: totalAmount
       })
       await tender.save()
       res.json(tender)
@@ -363,9 +415,12 @@ export class TenderController {
       document.fontSize(22).text('Printing House - Izveštaj o javnoj nabavci')
       document.moveDown()
       document.fontSize(12).text(`Identifikator: ${tender.identifikator}`)
-      document.text(`Traženi proizvod: ${tender.stavke[0].naziv}`)
-      document.text(`Količina: ${tender.stavke[0].kolicina}`)
       document.text(`Status: ${tender.status === 'zavrsena' ? 'Završena' : 'Bez validne ponude'}`)
+      document.moveDown()
+      document.fontSize(15).text('Tražene stavke')
+      tender.stavke.forEach((item: any, index: number) => {
+        document.fontSize(11).text(`${index + 1}. ${item.naziv} — ${item.kolicina} kom, ${item.tipStampe}`)
+      })
       document.moveDown()
       document.fontSize(15).text('Primljene ponude')
       document.moveDown(0.5)
@@ -378,6 +433,10 @@ export class TenderController {
           const printerName = printer?.institucija?.naziv ?? 'Štamparija'
           const isWinner = tender.pobednickaPonuda?.toString() === offer._id.toString()
           document.fontSize(11).text(`${printerName}: ${offer.ukupanIznos.toFixed(2)} RSD${isWinner ? ' - izabrana ponuda' : ''}${offer.validna ? '' : ' - nije više validna'}`)
+          offer.stavke.forEach((item: any) => {
+            const requestedItem = tender.stavke.id(item.trazenaStavka)
+            document.fontSize(10).text(`   ${requestedItem?.naziv ?? 'Stavka'}: ${item.iznos.toFixed(2)} RSD`)
+          })
         }
       }
 

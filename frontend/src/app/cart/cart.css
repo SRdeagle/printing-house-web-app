@@ -34,6 +34,21 @@ input {
   padding: 6px;
 }
 
+.payment-card {
+  max-width: 500px;
+  margin-top: 24px;
+  padding: 18px;
+  border: 1px solid #b9d8c2;
+  border-radius: 8px;
+  background: #f3fbf5;
+}
+
+.payment-card h2 { margin-top: 0; }
+.payment-card label { display: block; margin: 12px 0 5px; font-weight: 600; }
+.payment-card input, .payment-card select { box-sizing: border-box; width: 100%; }
+.payment-details { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.payment-details input { width: 100%; }
+
 button {
   padding: 7px 10px;
   border: 0;

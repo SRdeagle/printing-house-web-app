@@ -5,5 +5,6 @@ uploads/profiles/*
 uploads/products/*
 uploads/designs/*
 !uploads/profiles/.gitkeep
+!uploads/profiles/default_profile_image.jpg
 !uploads/products/.gitkeep
 !uploads/designs/.gitkeep

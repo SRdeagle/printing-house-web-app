@@ -1,0 +1,13 @@
+install node and mongodb
+start mongodb
+copy backend node dot env example to backend node dot env
+set jwt secret and smtp values if email testing is needed
+open terminal in backend node
+run npm ci
+run npm run build
+run npm start
+open another terminal in frontend
+run npm ci
+run npm start
+open localhost in browser
+run npm run seed defense only when a fresh demo database is needed

@@ -53,8 +53,25 @@ export class UserService {
     return this.http.post<MessageResponse>(`${this.uri}/reset-password`, { token, password })
   }
 
-  register(data: RegistrationData) {
-    return this.http.post<MessageResponse>(`${this.uri}/register`, data)
+  register(data: RegistrationData, profileImage: File | null) {
+    const formData = new FormData()
+    formData.append('username', data.username)
+    formData.append('password', data.password)
+    formData.append('ime', data.ime)
+    formData.append('prezime', data.prezime)
+    formData.append('telefon', data.telefon)
+    formData.append('email', data.email)
+    formData.append('role', data.role)
+
+    if (data.institution) {
+      formData.append('institution', JSON.stringify(data.institution))
+    }
+
+    if (profileImage) {
+      formData.append('profileImage', profileImage)
+    }
+
+    return this.http.post<MessageResponse>(`${this.uri}/register`, formData)
   }
 
   getPendingRequests() {

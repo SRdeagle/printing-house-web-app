@@ -1,0 +1,13 @@
+.preparation-page { min-height: 100vh; padding: 32px; background: #f4f4f4; }
+.preparation-card { max-width: 700px; margin: auto; padding: 32px; background: white; border-radius: 8px; box-shadow: 0 2px 8px #00000020; }
+form { display: grid; gap: 8px; max-width: 420px; }
+input, select, textarea { padding: 8px; }
+button { padding: 10px; border: 0; border-radius: 4px; color: white; background: #216e39; cursor: pointer; }
+.product-preview { position: relative; width: min(100%, 420px); margin: 12px 0; }
+.product-preview > img:first-child { display: block; width: 100%; max-height: 360px; object-fit: contain; }
+.print-text-preview { position: absolute; top: 50%; left: 50%; max-width: 72%; margin: 0; padding: 6px 8px; color: white; background: #000000a6; font-weight: 700; text-align: center; overflow-wrap: anywhere; transform: translate(-50%, -50%); }
+.design-image-preview { position: absolute; top: 50%; left: 50%; width: 70%; max-height: 70%; object-fit: contain; opacity: .82; transform: translate(-50%, -50%); }
+.form-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.secondary-button { background: #5f6b7a; }
+.message { color: #216e39; }.error-message, .message.error-message { color: #b42318; }
+@media (max-width: 800px) { .preparation-page { padding: 16px; }.preparation-card { padding: 20px; } }

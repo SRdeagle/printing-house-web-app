@@ -20,6 +20,7 @@ export class TendersComponent implements OnInit {
   categories: Category[] = []
   tenders: Tender[] = []
   item: TenderItem = new TenderItem()
+  tenderItems: TenderItem[] = []
   selectedCategory: string = ''
   message: string = ''
   hasMessageError: boolean = false
@@ -48,53 +49,53 @@ export class TendersComponent implements OnInit {
     this.item.potkategorija = ''
   }
 
-  createTender() {
+  addTenderItem() {
     this.item.kategorija = this.selectedCategory
 
     if (!this.item.naziv || !this.item.kategorija || !this.item.potkategorija || !this.item.tipStampe || this.item.kolicina < 1) {
-      this.message = 'Unesite sve obavezne podatke nabavke.'
+      this.message = 'Unesite sve obavezne podatke stavke.'
       this.hasMessageError = true
       return
     }
 
-    const tenderItem = {
-      name: this.item.naziv,
-      category: this.item.kategorija,
-      subcategory: this.item.potkategorija,
-      color: this.item.boja,
-      printType: this.item.tipStampe,
-      quantity: this.item.kolicina,
-      textForPrint: this.item.tekstZaStampu
+    this.tenderItems.push({ ...this.item })
+    this.item = new TenderItem()
+    this.selectedCategory = ''
+    this.message = 'Stavka je dodata u javnu nabavku.'
+    this.hasMessageError = false
+  }
+
+  removeTenderItem(index: number) {
+    this.tenderItems.splice(index, 1)
+  }
+
+  createTender() {
+    if (this.tenderItems.length === 0) {
+      this.message = 'Dodajte najmanje jednu stavku u javnu nabavku.'
+      this.hasMessageError = true
+      return
     }
 
-    this.tenderService.createTender(tenderItem).subscribe({
+    const tenderItems = this.tenderItems.map((item) => ({
+      name: item.naziv,
+      category: item.kategorija,
+      subcategory: item.potkategorija,
+      color: item.boja,
+      printType: item.tipStampe,
+      quantity: item.kolicina,
+      textForPrint: item.tekstZaStampu
+    }))
+
+    this.tenderService.createTender(tenderItems).subscribe({
       next: () => {
         this.message = 'Javna nabavka je objavljena.'
         this.hasMessageError = false
-        this.item = new TenderItem()
+        this.tenderItems = []
         this.selectedCategory = ''
         this.loadTenders()
       },
       error: (error: HttpErrorResponse) => {
         this.message = error.error?.message ?? 'Objavljivanje javne nabavke nije uspelo.'
-        this.hasMessageError = true
-      }
-    })
-  }
-
-  canSelectOffer(tender: Tender) {
-    return tender.status === 'otvorena' && new Date(tender.zatvaraSe) <= new Date()
-  }
-
-  selectOffer(tender: Tender, offerId: string) {
-    this.tenderService.selectOffer(tender._id, offerId).subscribe({
-      next: () => {
-        this.message = 'Ponuda je izabrana i faktura je kreirana.'
-        this.hasMessageError = false
-        this.loadTenders()
-      },
-      error: () => {
-        this.message = 'Izbor ponude nije uspeo.'
         this.hasMessageError = true
       }
     })

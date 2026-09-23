@@ -23,6 +23,7 @@ export class RegistracijaComponent {
   institutionCity: string = ''
   registrationNumber: string = ''
   taxNumber: string = ''
+  selectedProfileImage: File | null = null
   error: string = ''
   message: string = ''
 
@@ -56,7 +57,7 @@ export class RegistracijaComponent {
     }
 
     this.userService
-      .register(registration)
+      .register(registration, this.selectedProfileImage)
       .subscribe({
         next: (data) => {
           if (data.message.startsWith('Zahtev')) {
@@ -73,5 +74,20 @@ export class RegistracijaComponent {
 
   requiresInstitution() {
     return this.role === 'klijent_pravno' || this.role === 'stampar'
+  }
+
+  selectProfileImage(event: Event) {
+    const input = event.target as HTMLInputElement
+    const file = input.files?.[0] ?? null
+
+    if (file && !['image/jpeg', 'image/png', 'image/gif'].includes(file.type)) {
+      this.selectedProfileImage = null
+      input.value = ''
+      this.error = 'Dozvoljene su samo JPG, PNG i GIF slike.'
+      return
+    }
+
+    this.selectedProfileImage = file
+    this.error = ''
   }
 }
